@@ -49,4 +49,4 @@ godot --headless --export-release Android
 apksigner verify --verbose build/Motocu-0.1.0.apk
 ```
 
-Die APK, die Webdateien und die Signaturschlüssel gehören nicht in die Versionsverwaltung.
+Die signierte [Test-APK 0.1.0](../build/Motocu-0.1.0.apk) liegt im Ordner `build/` im Stammverzeichnis des Repositorys. Lokale Exporte in `Veranda/build/` und Signaturschlüssel bleiben außerhalb der Versionsverwaltung.
