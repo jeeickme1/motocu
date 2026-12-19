@@ -1,0 +1,195 @@
+extends Node2D
+
+const Lumi = preload("res://moosflaum.gd")
+const LANDSCAPE = preload("res://art/veranda.png")
+const PORTRAIT = preload("res://art/portrait.png")
+const PROPS = preload("res://art/objects.png")
+const Controls = preload("res://controls.gd")
+const Sounds = preload("res://sounds.gd")
+
+var time := 0.0
+var size := Vector2.ZERO
+var tall := false
+var lio := Lumi.new()
+var pip := Lumi.new()
+var bowl := Vector2.ZERO
+var basket := Vector2.ZERO
+var unit := 1.0
+var hit := 10.0
+var rain := 0.0
+var frozen := false
+var controls := Controls.new()
+var sounds := Sounds.new()
+var front := Node2D.new()
+var light := GradientTexture2D.new()
+var next_call := 10.0
+
+func _ready() -> void:
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0.28),Color.TRANSPARENT])
+	gradient.offsets = PackedFloat32Array([0.0,0.46,1.0])
+	light.gradient = gradient
+	light.fill = GradientTexture2D.FILL_RADIAL
+	light.fill_from = Vector2(0.5,0.5)
+	light.fill_to = Vector2(1.0,0.5)
+	add_child(sounds)
+	lio.setup(false,pip)
+	pip.setup(true,lio)
+	for animal in [lio,pip]:
+		add_child(animal)
+		animal.tap.connect(strike.bind(animal))
+		animal.greeting.connect(animal.partner.react)
+	add_child(front)
+	front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	front.draw.connect(draw_front)
+	add_child(controls)
+	resize_stage()
+	get_viewport().size_changed.connect(resize_stage)
+
+func resize_stage() -> void:
+	var screen := get_viewport_rect().size
+	if screen.x < 1 or screen.y < 1:
+		return
+	var old := size
+	tall = screen.aspect() < 0.91
+	size = Vector2(941.0 * screen.aspect(),941)
+	scale = screen / size
+	unit = minf(1.0,size.x / 898)
+	bowl = size * Vector2(0.5,0.704 if tall else 0.755)
+	basket = size * Vector2(0.47,0.9 if tall else 0.914)
+	lio.height = 328 * unit
+	pip.height = 238 * unit
+	for animal in [lio,pip]:
+		if old == Vector2.ZERO:
+			animal.position = instrument(animal) + Vector2(animal.side * unit * 52,0)
+		else:
+			animal.position = fit_actor(animal, animal.position * size / old)
+			animal.destination = fit_actor(animal, animal.destination * size / old)
+			animal.queue_redraw()
+			match animal.mood:
+				Lumi.Mood.DRUM: animal.destination = instrument(animal)
+				Lumi.Mood.SNACK: animal.destination = picnic(animal)
+				Lumi.Mood.SLEEP: animal.destination = home(animal)
+				_: continue
+			if not animal.moving:
+				animal.position = animal.destination
+	controls.layout(screen)
+	queue_redraw()
+	front.queue_redraw()
+
+func fit_actor(animal, point: Vector2) -> Vector2:
+	var center := size.x * 0.5
+	var offset := clampf(absf(point.x - center), animal.height*0.44, size.x*0.48 - animal.height*0.52)
+	point.x = center + animal.side * offset
+	return point
+
+func home(animal) -> Vector2:
+	return Vector2(size.x/2 + animal.side*(size.x*0.395 - animal.height*0.43),
+		size.y*(0.714 if tall else 0.694))
+
+func garden(animal) -> Vector2:
+	return Vector2(size.x/2 + animal.side*(size.x*0.475 - animal.height*0.49),size.y*0.823)
+
+func instrument(animal) -> Vector2:
+	return bowl + Vector2(animal.side*(animal.height*0.40 + 44*unit),-12*unit)
+
+func picnic(animal) -> Vector2:
+	return basket + Vector2(animal.side*(animal.height*0.44 + 75*unit),-11*unit)
+
+func strike(animal) -> void:
+	hit = 0.0
+	sounds.play_note(1 if animal.child else 0)
+
+func _process(dt: float) -> void:
+	if frozen:
+		return
+	dt = minf(dt,0.1)
+	time += dt
+	hit += dt
+	rain = smoothstep(0.05,0.76,sin(time*0.148+2.35))
+	if time > next_call:
+		next_call = time + randf_range(11,21)
+		var caller := lio if randf() < 0.5 else pip
+		caller.invited = true
+		sounds.play_note(2)
+	for animal in [lio,pip]:
+		animal.update_life(dt,self)
+		animal.z_index = 1 if animal.position.y < bowl.y + 2 else 3
+	front.z_index = 2
+	queue_redraw()
+	front.queue_redraw()
+
+func glow(where: Vector2, dimensions: Vector2, tint: Color) -> void:
+	draw_texture_rect(light,Rect2(where - dimensions/2,dimensions),false,tint)
+
+func shadow(point: Vector2, width: float, intensity: float) -> void:
+	glow(point,Vector2(width,width*0.25),Color(0.21,0.075,0.018,intensity))
+	glow(point,Vector2(width*0.72,width*0.09),Color(0.22,0.09,0.025,intensity*0.92))
+
+func _draw() -> void:
+	var art := PORTRAIT if tall else LANDSCAPE
+	var extent := Vector2(size.y*art.get_size().aspect(),size.y)
+	# Keep the horizon anchored and crop horizontally on compact displays.
+	extent.x = maxf(size.x, minf(extent.x, size.x * 1.29))
+	var corner := (size - extent) * Vector2(0.32,0)
+	draw_texture_rect(art,Rect2(corner,extent),false)
+	draw_rect(Rect2(Vector2.ZERO,size),Color(0.08,0.22,0.32,0.17 * rain))
+	var lamps := [Vector2(0.347,0.182),Vector2(0.879,0.175)] if tall else [Vector2(0.314,0.159),Vector2(0.863,0.166)]
+	for point in lamps:
+		glow(corner+point*extent,Vector2.ONE*size.y*0.23,Color(1,0.72,0.15,0.25+0.12*sin(time*2.7+point.x*6)))
+	draw_weather()
+	for animal in [lio,pip]:
+		shadow(animal.position,animal.height*1.14,0.78-animal.lift/animal.height*2.0)
+	shadow(bowl,221*unit,0.84)
+	shadow(basket,217*unit,0.8)
+	draw_texture_rect_region(PROPS,Rect2(basket-Vector2(93,143)*unit,Vector2(186,159)*unit),Rect2(654,58,589,504))
+
+func draw_weather() -> void:
+	# Different rates keep the motes, drizzle and drifting leaves out of sync.
+	for i in 62:
+		var cycle := time*0.048 + i*0.762
+		var point := Vector2(fposmod(i*0.618+0.029*sin(time*0.6+i)+time*0.012,1),1-fposmod(cycle,1))*size
+		var opacity := pow(absf(sin(cycle*PI)),2) * (0.6+0.39*cos(time*2.4+i))
+		glow(point,Vector2.ONE*(11+i%6),Color(1.0,0.87,0.31,opacity))
+		draw_circle(point,1.35,Color(1,1,0.93,opacity))
+	if rain > 0.01:
+		for i in 143:
+			var p := Vector2(fposmod(i*0.75487-time*0.09,1),fposmod(time*(0.91+i%7*0.065)+i*0.326,1))*size
+			draw_line(p,p+Vector2(-1.6,14),Color(0.91,0.98,1,rain*0.42),1.4,true)
+		for i in 17:
+			var t := time*1.75+i*0.59
+			var p := Vector2(fposmod(sin(floor(t)+i)*45,1),0.63+fposmod(i*0.7841,0.35))*size
+			var r := fposmod(t,1.0)
+			draw_set_transform(p,0,Vector2(1,0.28))
+			draw_arc(Vector2.ZERO,3+14*r,0,TAU,18,Color(1,1,0.94,rain*(1-r)*0.63),1.7,true)
+			draw_set_transform(Vector2.ZERO)
+	for i in 3:
+		var t := fposmod(time*0.10+i*0.53,1.58)
+		if t > 1: continue
+		var p := Vector2(0.28+i*0.22+0.09*sin(9*t+i)+0.06*t, t*0.81-0.05)*size
+		draw_set_transform(p,t*6+i,Vector2(0.63+0.36*sin(21*t),1))
+		draw_texture_rect_region(PROPS,Rect2(-17,-17,34,34),Rect2(646,635,590,570),Color(1,1,1,1-smoothstep(0.8,1,t)))
+		draw_set_transform(Vector2.ZERO)
+
+func draw_front() -> void:
+	var pulse := maxf(0.0,1.0-hit*3.0)
+	front.draw_texture_rect_region(PROPS,Rect2(bowl - Vector2(87,110)*unit,Vector2(174,118)*unit),
+		Rect2(40,74,589,461))
+	if pulse > 0:
+		for i in 9:
+			var a := PI*(0.12+0.76*i/8.0)
+			var path := Vector2(cos(a)*260*hit,450*hit*hit-sin(a)*hit*(340+i%3*70))
+			front.draw_circle(bowl+(Vector2(0,-73)+path)*unit,(3+i%3)*unit,Color(1,1,0.85,pulse))
+		front.draw_set_transform(bowl-Vector2(0,74*unit),0,Vector2(1,0.28))
+		front.draw_arc(Vector2.ZERO,(27+79*(1-pulse))*unit,0,TAU,42,Color(1,1,0.8,pulse),3*unit,true)
+		front.draw_set_transform(Vector2.ZERO)
+	var target := Vector2(0.5+0.26*sin(time*0.58),0.34+0.073*sin(time*1.84))*size
+	for animal in [lio,pip]:
+		if animal.mood == Lumi.Mood.CHASE and not animal.moving:
+			var pos: Vector2 = animal.position + Vector2(-animal.side*0.57,-1.11)*animal.height
+			target = target.lerp(pos,smoothstep(0,0.75,minf(animal.age,animal.remaining)))
+	target.y += cos(time*7)*6
+	front.draw_set_transform(target,0.26*sin(time*4.4),Vector2(0.31+0.69*absf(sin(time*15)),1)*sqrt(unit))
+	front.draw_texture_rect_region(PROPS,Rect2(-36,-27,72,54),Rect2(35,706,585,455))
+	front.draw_set_transform(Vector2.ZERO)
