@@ -48,6 +48,8 @@ func test() -> void:
 	test_kitchen_and_messes()
 	test_life_and_gifts()
 	test_tradition()
+	test_building()
+	test_solo_build()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -997,3 +999,131 @@ func test_tradition() -> void:
 	check(baby.skills[0].notes==variant and baby.skills[0].source=="Pip" and baby.skills[0].delays==tempo,"Pass down the new ending")
 	world.free()
 	print("Tradition tests passed" if not failed else "Errors found")
+
+func builders():
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	scene.house.next_try = 9999
+	scene.next_call = 9999
+	scene.next_weather = 9999
+	for a in scene.residents:
+		if a == scene.swing.courier: continue
+		a.next_trip = 9999
+		a.next_cross = 9999
+		a.energy = 1
+		a.hunger = 0.1
+		a.affection = 0.9
+		a.start(a.Mood.WATCH,a.position,80)
+	return scene
+
+func test_building() -> void:
+	ConfigFile.new().save(save_path)
+	var scene = builders()
+	var s = scene.swing
+	var ui = scene.controls
+	var b = ui.book
+	for screen in [Vector2(390,844),Vector2(730,368)]:
+		ui.layout(screen)
+		ui.open_tool(2)
+		ui.click(ui.site_button().get_center())
+		check(b.view == b.View.BUILD and not s.planned,"Site accessible on map")
+		check(ui.card_rect().encloses(b.workshop.small_button(1)),"Workshop fits both formats")
+		b.close()
+	ui.layout(root.get_visible_rect().size)
+	ui.click(scene.to_global(s.anchor())/ui.factor)
+	check(b.view == b.View.BUILD,"Marker opens plan")
+	ui.click(b.action(1).get_center())
+	check(s.planned and scene.house.wood==2,"Planning reserves no materials")
+	b.close()
+	advance(scene,2)
+	check(s.stage==0 and s.worker==null,"Untrained family waits for a demonstration")
+	b.open(b.View.BUILD)
+	for i in 2:
+		ui.click(b.action(1).get_center())
+		b.tick(3)
+		advance(scene,6)
+	check(s.shown.size()==2 and s.stage==0 and s.work==0 and scene.house.wood==2,"Two previews teach without spending or building")
+	b.close()
+	advance(scene,2)
+	check(s.worker==scene.lio and s.work>0,"A real helper starts building")
+	s.toggle_pause()
+	var progress: float = s.work
+	advance(scene,5)
+	check(s.work==progress and s.stage==0 and scene.house.wood==2,"Work pause")
+	s.toggle_pause()
+	advance(scene,1)
+	scene.lio.hunger = 0.96
+	advance(scene,1)
+	check(scene.lio.mood==Lumi.Mood.SNACK and s.worker==null,"Hungry builder stops for a snack")
+	scene.save_game()
+	scene.free()
+	scene = builders()
+	s = scene.swing
+	scene.lio.start(Lumi.Mood.SLEEP,scene.lio.position,20)
+	check(s.work>=progress and s.stage==0 and s.shown.has("Pip"),"Partial work and lesson survive reload")
+	advance(scene,6)
+	check(s.stage==1 and scene.house.wood==1 and s.makers.has("Pip"),"Another helper finishes a board, charged once")
+	scene.lio.start(Lumi.Mood.WATCH,scene.lio.position,50)
+	scene.house.wood = 3
+	for i in 3:
+		s.teach()
+		advance(scene,7)
+	check(s.ready() and scene.house.wood==0 and s.makers.size()==2,"Shared construction")
+	check(s.riders.size()==2 and scene.life.cards.back().builders.size()==2,"Opening ride and both builders in album")
+	ui = scene.controls
+	var p: Vector2 = scene.to_global(s.seat())/ui.factor
+	swipe(ui,p,p+Vector2(115,0))
+	check(scene.room==0 and s.speed>0 and scene.pip.practice(9)>0,"Seat gesture pushes and teaches")
+	advance(scene,1)
+	check(absf(s.angle)>0.001 and absf(s.angle)<0.6,"Bounded pendulum")
+	var floor_point: Vector2 = ui.screen*Vector2(0.65,0.65)
+	swipe(ui,floor_point,floor_point-Vector2(110,0))
+	check(scene.room==1,"Floor swipe still changes rooms")
+	advance(scene,15)
+	check(s.riders.is_empty() and scene.lio.rotation==0 and scene.pip.rotation==0,"Dismount outside camera")
+	scene.save_game()
+	scene.free()
+	scene = builders()
+	check(scene.swing.ready() and scene.swing.makers.size()==2 and scene.house.wood==0,"Finished swing persists")
+	b = scene.controls.book
+	b.open(b.View.BUILD)
+	b.click(b.action(0).get_center())
+	check(b.view == b.View.MOMENTS and scene.life.cards[b.entries[b.current]].kind=="build","Album link points to the opening")
+	b.close()
+	scene.lio.joy = 0.5
+	scene.swing.next_ride = 0
+	advance(scene,1)
+	check(scene.swing.riders.size()==2,"Experienced rider invites a friend")
+	scene.free()
+	print("Construction tests passed" if not failed else "Errors found")
+
+func test_solo_build() -> void:
+	const Slots = preload("res://slots.gd")
+	Slots.create(save_path,"Ria",false,true,true)
+	var scene = builders()
+	var s = scene.swing
+	s.confirm()
+	for i in 2:
+		check(s.teach()==1,"Solo lesson")
+		advance(scene,7)
+	check(s.stage==2 and scene.house.wood==0,"Two boards placed")
+	var rooms := [0]
+	var reloaded := false
+	for i in 2200:
+		scene._process(0.05)
+		if s.courier != null:
+			if s.courier.room != rooms.back(): rooms.append(s.courier.room)
+			if not reloaded and s.route.leg == 5 and s.courier.position.x < scene.size.x*0.68:
+				var pos: Vector2 = s.courier.position
+				scene.save_game()
+				scene.free()
+				scene = builders()
+				s = scene.swing
+				reloaded = true
+				check(s.route.leg==5 and s.courier.position.distance_to(pos)<1 and s.courier.facing<0,"Reload with timber on return route")
+		if s.ready(): break
+	check(reloaded and rooms==[0,1,2,3,2,1,0] and scene.room==0,"Every neighbouring room visited and camera stays")
+	check(s.ready() and s.makers.Ria.steps==4 and scene.house.wood==0,"Solo builder completes last steps independently")
+	scene.free()
+	print("Solo and transport tests passed" if not failed else "Errors found")

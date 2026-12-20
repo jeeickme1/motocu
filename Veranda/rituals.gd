@@ -33,7 +33,7 @@ func _ready() -> void:
 	scene = get_parent()
 
 func can_watch(actor) -> bool:
-	return actor.angry <= 0 and not scene.house.busy(actor) and actor.care < 0 and actor.mood not in [actor.Mood.SLEEP,actor.Mood.SNACK,actor.Mood.TRAIN] and not scene.cuddling
+	return not scene.swing.busy(actor) and actor.angry <= 0 and not scene.house.busy(actor) and actor.care < 0 and actor.mood not in [actor.Mood.SLEEP,actor.Mood.SNACK,actor.Mood.TRAIN] and not scene.cuddling
 
 func ready_to_try(actor) -> bool:
 	return can_watch(actor) and actor.hunger < 0.93 and actor.energy > 0.16

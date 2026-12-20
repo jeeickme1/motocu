@@ -290,6 +290,7 @@ func fit_to_train() -> bool:
 	return energy >= 0.32 and hunger < 0.83 and mood not in [Mood.SLEEP,Mood.SNACK,Mood.TRAIN]
 
 func available(need: int) -> bool:
+	if get_parent().swing.busy(self) and self != get_parent().swing.worker: return false
 	if (expression >= 0 and get_parent().house.busy(self)) or mood == Mood.TRAIN or (need == Need.SPORT and not fit_to_train()):
 		return false
 	return care == -1 and levels()[need] < 0.96 and not (

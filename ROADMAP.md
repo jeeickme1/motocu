@@ -1,6 +1,6 @@
 # Motocu · Entwicklungsroadmap
 
-**Spielbar ist [Version 0.8.2](build/Motocu-0.8.2.apk).** Sie bringt persönliche Geschenke, kleine Überraschungen, ein vererbtes Regenlied mit eigener Schlusswendung und einen behutsamen Abschied. Aus der Etappe 0.8.1 sind die vier Lebensphasen und erste persönliche Albumseiten enthalten. Der Herd steht hinten in der Baumstube. Jede Schmutzart hat ein eigenes Bild und wechselt nach dem Putzen den Platz. Die [Spielanleitung](Veranda/README.md) erklärt, wie eine Familie auch nach dem letzten Abschied weiterspielt.
+**Spielbar ist [Version 0.9.0](build/Motocu-0.9.0.apk).** Auf der Veranda können die Flaums eine Zweierschaukel bauen und gemeinsam ausprobieren. Die [Spielanleitung](Veranda/README.md) beschreibt den Weg vom ersten Handgriff bis zur Einweihung. Als Nächstes sind das Badezimmer und die große Küche vorgesehen.
 
 ## Entwicklungsstand und nächste Schritte
 
@@ -12,7 +12,7 @@ Die Etappen unten beschreiben die ursprüngliche Planung. Die Arbeiten an den La
 | 0.8.0-r5 | Musikzimmer, Küche und Wintergarten beziehen und die Hintergrundmusik auf die Orte abstimmen |
 | 0.8.1 | Teilweise enthalten. Persönlichkeit, Vertrauen, Favoriten und weitere Albumansichten bleiben offen. |
 | 0.8.2 | Spielbar. Persönliche Geschenke, kleine Überraschungen, Familientraditionen und ein behutsamer Abschied |
-| 0.9.0 | Bauplätze entdecken, Baupläne auswählen, jeden Handgriff vormachen und die Flaums selbst bauen lassen |
+| 0.9.0 | Spielbar. Erster Bauplatz, Holztransport, vier vorführbare Schritte und eine gemeinsam nutzbare Zweierschaukel |
 | 0.9.1–0.9.3 | Badezimmer, Werkstatt, Kinderzimmer und erste Erweiterungen von Küche und Wintergarten |
 | 0.9.4–0.9.5 | Klangdach, Duette, Atelier, Bibliothek, Spielplatz und Familienfeste |
 | 0.9.6–0.9.7 | Über Leitern und Treppen weitere Ebenen erreichen, die Baumkrone erkunden und Nachbarn besuchen |
@@ -206,6 +206,8 @@ Wer möchte, pflanzt eine Erinnerungsblume. Die anderen Flaums dürfen traurig s
 **Für Spieltests offen** bleiben die Höhe der Punktbelohnungen, der Preis eines Eis, die Brutzeit und die Dauer der Lebensphasen. Bei der Abstimmung mit Kindern und Begleitpersonen besonders darauf achten, ob der Abschied verständlich ist und keine Schuldgefühle auslöst.
 
 ### 0.9.0 · Sichtbare Bauplätze und selbstständiges Bauen
+
+**Stand in 0.9.0.** Der erste Bauplatz auf der Veranda hat einen frei zugänglichen Plan. Vier Schritte kosten zusammen vier Holz. Der Weg über alle Zwischenräume gilt zunächst für den Holztransport der Schaukel. Die übrigen Ortswechsel, gesperrte Bauplätze, konkurrierende Baupläne und die Materialrückgabe beim Umbau folgen später.
 
 **Wo kann ich bauen?** In der Szene kennzeichnen zwei Holzpflöcke und ein kleines Planschild einen freien Platz. Der Baumodus zeigt dieselbe Stelle im Grundriss und legt die Umrisse des gewählten Anbaus darüber. Freie Plätze zeigen ein Plus, belegte das fertige Zimmer, laufende Arbeiten ein Gerüst. Ein Schloss mit Bildhinweis erklärt, welcher Zugang oder Bauplan noch fehlt. Alle Zustände sind auch ohne Farbe unterscheidbar.
 

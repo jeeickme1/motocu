@@ -168,16 +168,16 @@ func paint() -> void:
 	tag(submit(true),ask if can_ask else "Fragen",can_ask,14 if can_ask else 12)
 
 func paint_knowledge() -> void:
-	for i in 8:
-		var col := i/4 if ui.wide else 0
-		var row := i%4 if ui.wide else i
-		var r := rect(13+col*277,100+row*(40 if ui.wide else 39),271 if ui.wide else 328,36)
+	for i in H.SKILLS.size():
+		var col := i/5 if ui.wide else 0
+		var row := i%5 if ui.wide else i
+		var r := rect(13+col*277,99+row*32,271 if ui.wide else 328,30)
 		ui.box(r,10,Color("f1e7c9"))
-		ui.label(H.SKILLS[i],r.position+Vector2(9,23),13,ui.PINE,true)
+		ui.label(H.SKILLS[i],r.position+Vector2(9,20),13,ui.PINE,true)
 		var source: String = actor.practice_log.get(i,{}).get("source","")
 		var text: String = actor.confidence(i)
 		if source: text += " · von "+("dir" if source == "Dir" else source)
-		ui.label(text,r.position+Vector2(110,23),12,ui.MOSS)
+		ui.label(text,r.position+Vector2(110,20),12,ui.MOSS)
 	var pt := rect(18,275 if ui.wide else 434,0,0).position
 	ui.label("Lieblingsessen   ·   "+H.RECIPES[actor.favorite_dish()],pt,14,ui.PINE,true)
 

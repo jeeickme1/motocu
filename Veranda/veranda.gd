@@ -16,6 +16,8 @@ signal return_home
 const Slots = preload("res://slots.gd")
 const Diary = preload("res://diary.gd")
 var diary := Diary.new()
+var swing := preload("res://swing.gd").new()
+const Workshop = preload("res://workshop.gd")
 var life := preload("res://life.gd").new()
 var lio: Lumi
 var pip: Lumi
@@ -38,9 +40,13 @@ func add_resident(animal, load_saved: bool) -> void:
 	animal.cared.connect(remember)
 	animal.tap.connect(strike.bind(animal))
 	animal.greeting.connect(greet.bind(animal))
-	if occupants(animal.room).size() >= 2:
+	if swing.route.get("who","") == animal.display_name:
+		swing.courier = animal
+		residents.append(animal)
+		return
+	if not space(animal.room):
 		for place in PLACES.size():
-			if occupants(place).size() < 2:
+			if space(place):
 				animal.room = place
 				break
 	place_actor(animal,animal.room)
@@ -155,7 +161,11 @@ func total_hearts() -> int:
 	return result
 
 func occupants(place: int) -> Array:
-	return residents.filter(func(a): return a.room == place)
+	return residents.filter(func(a): return a.room == place and a != swing.courier)
+
+func space(place: int) -> bool:
+	var reserved := 1 if place == 0 and not swing.route.is_empty() else 0
+	return occupants(place).size()+reserved < 2
 
 func here() -> Array:
 	return occupants(room)
@@ -165,7 +175,7 @@ func refresh_rooms() -> void:
 		animal.visible = animal.room == room and not (painted_hug() and animal in pair)
 		animal.partner = null
 		for other in residents:
-			if animal != other and animal.room == other.room:
+			if animal != other and animal.room == other.room and animal != swing.courier and other != swing.courier:
 				animal.partner = other
 	queue_redraw()
 	front.queue_redraw()
@@ -182,12 +192,12 @@ func visit(place: int) -> void:
 	refresh_rooms()
 
 func can_enter(actor,place: int) -> bool:
-	return actor.room != place and occupants(place).size() < 2
+	return actor.room != place and space(place)
 
 func companion(actor):
 	var best = null
 	for other in residents:
-		if other == actor:
+		if other == actor or other == swing.courier:
 			continue
 		if best == null or family.close_to(actor,other) > family.close_to(actor,best):
 			best = other
@@ -206,7 +216,7 @@ func travel(actor) -> void:
 		target = 1
 	elif actor.affection < 0.38:
 		var friend = companion(actor)
-		if actor.partner == friend:
+		if friend == null or actor.partner == friend:
 			return
 		target = friend.room
 	if not can_enter(actor,target):
@@ -264,6 +274,7 @@ func expand_garden() -> void:
 func save_game() -> Error:
 	diary.save(saved_game)
 	life.save(saved_game)
+	swing.save(saved_game)
 	house.save(saved_game)
 	family.save(saved_game)
 	saved_game.set_value("home","previous",previous)
@@ -392,6 +403,8 @@ func offer(need: int, animal) -> bool:
 		var food: bool = animal.hunger >= 0.83 or animal.mood == Lumi.Mood.SNACK
 		controls.show_message(animal.display_name+(" trainiert nach dem Essen" if food else " trainiert nach dem Schlafen"),2 if food else 3,3)
 		return false
+	if animal == swing.worker and not frozen:
+		swing.stop_work()
 	if frozen or not animal.available(need):
 		return false
 	if cuddling and animal in pair:
@@ -433,6 +446,7 @@ func _ready() -> void:
 	family.restore(saved_game,hugs)
 	diary.restore(saved_game)
 	life.setup(self,saved_game)
+	swing.setup(self,saved_game)
 	lio = Lumi.new()
 	if diary.founder.is_empty():
 		pip = Lumi.new()
@@ -474,6 +488,7 @@ func _ready() -> void:
 	add_child(controls)
 	refresh_rooms()
 	resize_stage()
+	swing.resume()
 	get_viewport().size_changed.connect(resize_stage)
 
 func greet(animal) -> void:
@@ -485,6 +500,7 @@ func resize_stage() -> void:
 	if screen.x < 1 or screen.y < 1:
 		return
 	var old := size
+	if old.x > 0 and swing.courier != null: swing.route.x = swing.courier.position.x/old.x
 	tall = screen.aspect() < 0.91
 	size = Vector2(941.0 * screen.aspect(),941)
 	scale = screen / size
@@ -503,6 +519,16 @@ func resize_stage() -> void:
 			animal.position = fit_actor(animal, animal.position * size / old)
 			animal.destination = fit_actor(animal, animal.destination * size / old)
 			if animal.waypoint != Vector2.ZERO: animal.waypoint *= size/old
+			if animal == swing.courier:
+				swing.walk_leg()
+				continue
+			if animal in swing.riders:
+				animal.destination = swing.bench(animal)+Vector2(animal.side*swing.width()*0.24,0)
+				continue
+			if animal == swing.worker:
+				animal.destination = swing.bench(animal)
+				if not animal.moving: animal.position = animal.destination
+				continue
 			if house.busy(animal) and house.jobs[animal.room].worker == animal:
 				var job: Dictionary = house.jobs[animal.room]
 				animal.destination = work_spot(animal,job.action,job.slot)
@@ -529,6 +555,7 @@ func resize_stage() -> void:
 	# A paused scene also needs the correct depth after rotation.
 	for animal in residents:
 		animal.z_index = roundi(animal.position.y)
+	if not swing.riders.is_empty(): swing.ride(0)
 	controls.layout(screen)
 	queue_redraw()
 	front.queue_redraw()
@@ -635,6 +662,7 @@ func _process(dt: float) -> void:
 		animal.z_index = roundi(animal.position.y)
 		animal.scale = Vector2.ONE*lerpf(0.86,1.07,inverse_lerp(size.y*0.63,size.y*0.93,animal.position.y))
 	update_hug(dt)
+	swing.tick(dt)
 	life.tick(dt)
 	queue_redraw()
 	front.queue_redraw()
@@ -696,12 +724,16 @@ func _draw() -> void:
 			var pos := home(animal)
 			shadow(pos,d,0.55)
 			draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(pos-Vector2(0.5,0.38)*d,Vector2(1,0.55)*d),Rect2(433,909,390,302))
+	if swing.courier != null and swing.courier.room == room:
+		shadow(swing.courier.position,swing.courier.height,0.65)
 	for animal in here():
+		if animal in swing.riders and swing.ride_time > 0: continue
 		shadow(animal.position,animal.height*animal.scale.x*1.14,0.78-animal.lift/animal.height*2.0)
 	shadow(bowl,221*unit,0.84)
 	shadow(basket,217*unit,0.8)
 
 func draw_basket() -> void:
+	Workshop.paint_tools(self)
 	if young_pair() and hug_time > 0 and pair[0].room == room:
 		var reveal := smoothstep(0.0,0.5,hug_time)*(1-smoothstep(3.1,3.8,hug_time))
 		var h: float = maxf(pair[0].height,pair[1].height)
@@ -780,6 +812,7 @@ func draw_rear() -> void:
 		life.draw_token(rear,3,size*Vector2(0.79,0.435),130*unit)
 	if room == 0:
 		for i in range(2,house.beds.size()): draw_bed(rear,i,0.84)
+		Workshop.paint_site(self)
 	elif room == 1:
 		var pos := station(1,Household.COOK,0)
 		prop(rear,2,pos,218)

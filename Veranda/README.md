@@ -6,7 +6,16 @@ In Motocu gründest du deine eigene Moosflaum-Familie. Du kannst einen Flaum ges
 
 ## Spielen
 
-[Android-Spiel 0.8.2 herunterladen](../build/Motocu-0.8.2.apk) · [Version 0.8.0-r3](../build/Motocu-0.8.0-r3.apk) · [Version 0.8.0-r2](../build/Motocu-0.8.0-r2.apk) · [Version 0.8.0](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+[Android-Spiel 0.9.0 herunterladen](../build/Motocu-0.9.0.apk) · [Version 0.8.2](../build/Motocu-0.8.2.apk) · [Version 0.8.0-r3](../build/Motocu-0.8.0-r3.apk) · [Version 0.8.0-r2](../build/Motocu-0.8.0-r2.apk) · [Version 0.8.0](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+
+### 0.9.0 · Gemeinsam eine Zweierschaukel bauen
+
+1. **Bauplatz finden.** Tippe auf das hölzerne Plus links vom Nest auf der Veranda. Du kannst auch unter **Orte** auf das kleine Schild im Verandabild tippen. Die Vorschau zeigt die spätere Schaukel. Wähle **Plan wählen**, wenn die Familie dort bauen soll.
+2. **Vormachen.** Ein wacher Flaum auf der Veranda kann zuschauen. Mit **Flaum rufen** holst du bei Bedarf jemanden dazu. Wähle **Vormachen** und warte, bis die Hand den Schritt gezeigt hat. Wiederholen ist kostenlos. Über **Weiter spielen** schließt du die Karte und der Alltag geht weiter.
+3. **Zusehen.** Die Flaums setzen den Balken, befestigen die Seile, montieren den Sitz und schmücken ihn mit Blüten. Pro abgeschlossenem Schritt verbauen sie ein Stück Holz, insgesamt vier. Öffne das Gerüst erneut, um den nächsten Schritt vorzumachen. Nach zwei selbst ausgeführten Schritten kann ein Flaum die übrigen auch allein schaffen. Junge lernen beim Zuschauen.
+4. **Material holen.** Ist das Holz aufgebraucht, läuft ein freier Flaum von der Veranda durch die Baumstube und den Garten zur Lichtung. Er bringt zwei Bretter zurück. Wische mit oder folge ihm über sein Porträt. Auch bei einem Neustart bleibt er unterwegs. Du kannst weiterhin selbst Holz auf der Lichtung sammeln.
+5. **Pausieren.** Hunger, Müdigkeit oder **Bau pausieren** unterbrechen die Arbeit. Das Gerüst, der angebrochene Schritt und die Namen der Helfer bleiben gespeichert. Wer den Handgriff kennt, kann übernehmen. Eine begonnene Holzlieferung kommt auch bei einer Baupause an.
+6. **Anschieben.** Streiche seitlich über den fertigen Sitz. Auf dem freien Boden wechselst du mit derselben Geste weiterhin den Ort. Ein geübter Flaum kann von sich aus schaukeln und einen zweiten einladen. Tippe auf den Sitz und **Zum Album**, um die Einweihung wiederzusehen. **Alltag → Wissen** zeigt die Übung beim Bauen und Schaukeln.
 
 ### 0.8.2 · Was von einem Flaum bleibt
 
@@ -166,13 +175,15 @@ Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beid
 
 Die Tests für 0.8.2 prüfen zusätzlich die Positionen von Herd und Schmutz, die Auswahl der Putzaktion, das Überreichen und Teilen von Geschenken, alle Altersstufen, das Weiterleben im selben Spielstand mit und ohne vorhandenes Ei und die Weitergabe eines Regenliedes über drei Generationen.
 
+Die Tests für 0.9.0 prüfen das wiederholte Vormachen, den Helferwechsel nach einer Pause, die Holzbilanz, den Neustart unterwegs, den Bau mit einem einzelnen Flaum, die Einweihung und die Wischgesten für Schaukel und Raumwechsel.
+
 Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
 
 [Godot-Lizenz](Godot-LICENSE.txt) · [Drittanbieterhinweise](Godot-COPYRIGHT.txt)
 
 ## APK für Android erstellen
 
-Das Android-Profil erzeugt die Testversion 0.8.2 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
+Das Android-Profil erzeugt die Testversion 0.9.0 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
 
 Für die Signatur einen eigenen Keystore außerhalb des Projekts verwenden. Die Umgebungsvariablen `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` und `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` sicher bereitstellen. Updates über eine vorhandene Installation brauchen denselben Signaturschlüssel.
 
@@ -181,7 +192,7 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --import
 godot --headless --export-release Android
-apksigner verify --verbose build/Motocu-0.8.2.apk
+apksigner verify --verbose build/Motocu-0.9.0.apk
 ```
 
 Die signierte Test-APK liegt im Ordner `build/` im Stammverzeichnis des Repositorys. Lokale Exporte in `Veranda/build/` und Signaturschlüssel bleiben außerhalb der Versionsverwaltung.

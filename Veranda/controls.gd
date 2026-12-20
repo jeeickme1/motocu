@@ -14,6 +14,7 @@ var book := Book.new()
 var down := false
 var pressed_at := Vector2.ZERO
 var swipe_allowed := false
+var on_seat := false
 var focus := 2
 const Rituals = preload("res://rituals.gd")
 enum Page { NONE, LESSON, HOME, PLACES, FAMILY, ALBUM, DAILY }
@@ -187,10 +188,15 @@ func _input(event: InputEvent) -> void:
 		if event.pressed:
 			pressed_at = p
 			down = true
+			on_seat = not modal_open() and not scene.frozen and scene.swing.ready() and scene.swing.hit(scene.to_local(p*factor))
 			swipe_allowed = not modal_open() and not scene.frozen and p.y > (112 if wide else 200) and p.y < screen.y-63
 		elif down:
 			down = false
 			var delta := p-pressed_at
+			if on_seat and not modal_open() and not scene.frozen and absf(delta.x) >= 12:
+				scene.swing.push(delta.x)
+				ui.queue_redraw()
+				return
 			if swipe_allowed and not modal_open() and not scene.frozen and absf(delta.x) >= 55 and absf(delta.x) > absf(delta.y)*1.5:
 				book.finish_tip()
 				scene.diary.seen[0] = true
@@ -292,6 +298,9 @@ func click(p: Vector2) -> void:
 	if daily_button().has_point(p):
 		daily.open(self,1 if scene.room == 1 else (0 if scene.room == 0 else 2))
 		if daily.tab == 2: daily.select_mess()
+		return
+	if scene.swing.hit(scene.to_local(p*factor)):
+		book.open(Book.View.BUILD)
 		return
 	if scene.room == 3 and garden_button().has_point(p):
 		show_message(scene.house.start(3,H.GATHER,0),7)
@@ -469,6 +478,8 @@ func paint_game() -> void:
 	paint_stock()
 	if scene.frozen:
 		banner("Pause  ·  Tippen zum Fortsetzen",7)
+	elif scene.swing.courier != null and scene.swing.courier.room == scene.room:
+		banner(scene.swing.courier.display_name+(" bringt Holz zur Veranda" if scene.swing.route.leg >= 4 else " geht zur Lichtung"),7)
 	elif scene.house.jobs.has(scene.room) and (wide or not has_feedback()):
 		banner(scene.house.progress(scene.room),7)
 	elif timer > 0 and (wide or not has_feedback()):
@@ -489,6 +500,12 @@ func wants_cleaning(actor) -> bool:
 	return actor.bothered(scene.house.cleanliness(scene.room)) and (actor.frustration > 0.38 or fmod(scene.time,8.0) < 2.5) and actor.care < 0 and actor.expression < 0 and actor.mood not in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP]
 
 func paint_thought(actor) -> void:
+	if scene.swing.busy(actor):
+		if actor == scene.swing.worker:
+			var at := thought(actor)
+			box(Rect2(at-Vector2(40,17),Vector2(80,34)),16,CREAM,GOLD)
+			label(["Balken","Seile","Sitz","Blüten"][scene.swing.stage],at+Vector2(0,5),13,PINE,true,true)
+		return
 	if actor in scene.pair:
 		if actor.side > 0 and scene.hug_time > 0:
 			icon(5,scene.to_global(scene.hug_spot()-Vector2(0,356)*scene.unit)/factor,26)
@@ -610,6 +627,9 @@ func paint_profile() -> void:
 		words = "Lauscht aufmerksam"
 	elif selected == scene.rituals.performer:
 		words = "Übt das Regenlied" if scene.rituals.kind == 0 else "Übt den Sonnentanz"
+	if scene.swing.busy(selected):
+		words = "Baut die Schaukel" if scene.swing.worker == selected else "Schaukelt"
+		if scene.swing.courier == selected: words = "Holt Holz auf der Lichtung"
 	if selected.care >= 0 or scene.house.busy(selected):
 		words = "Schließen zum Fortsetzen"
 	var y := 192 if wide else 140
@@ -828,6 +848,11 @@ func panel_input(p: Vector2) -> void:
 				scene.grow_family()
 		return
 	if panel == Page.PLACES:
+		if site_button().has_point(p):
+			open_profile(null)
+			scene.visit(0)
+			book.open(Book.View.BUILD)
+			return
 		if expand_button().has_point(p):
 			scene.expand_garden()
 			return
@@ -1029,6 +1054,9 @@ func page_tab(i: int) -> Rect2:
 func expand_button() -> Rect2:
 	return Rect2(card_rect().position+Vector2(105,45),Vector2(225,30))
 
+func site_button() -> Rect2:
+	return Rect2(panel_rect(0).position+Vector2(11,24 if wide else 12),Vector2(51,48))
+
 func paint_places() -> void:
 	var pos := card_rect().position
 	icon(2,pos+Vector2(28,59),25)
@@ -1051,6 +1079,11 @@ func paint_places() -> void:
 			src = Rect2(Vector2.ZERO,art.get_size())
 		var dim := Vector2(r.size.x-16,76)
 		ui.draw_texture_rect_region(art,Rect2(center-dim/2,dim),src)
+		if i == 0:
+			var site := site_button()
+			box(site,14,CREAM,GOLD)
+			if scene.swing.ready(): book.workshop.picture(site.get_center(),42,true)
+			else: scene.Workshop.part(ui,1 if scene.swing.planned else 0,site.get_center(),43)
 		var title := center+Vector2(0,58)
 		label(scene.PLACES[i],title,16,PINE,true,true)
 		label(" · ".join(names) if names else "Gerade leer",title+Vector2(0,19),13,MOSS,false,true)

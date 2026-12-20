@@ -2,7 +2,7 @@ extends RefCounted
 
 const Diary = preload("res://diary.gd")
 const H = preload("res://household.gd")
-const TOPICS := ["Orte","Wünsche","Vormachen","Hochbeet","Kochen","Sauberkeit","Gefühle","Übung","Kleidung","Familie","Nest","Punkte"]
+const TOPICS := ["Orte","Wünsche","Vormachen","Hochbeet","Kochen","Sauberkeit","Gefühle","Übung","Kleidung","Familie","Nest","Punkte","Schaukel"]
 const WORDS := [
 	"Wische zum Ortswechsel. Ein Tag mit Nacht dauert 15 Minuten. In Menüs steht die Zeit still.",
 	"Die Blase zeigt, was deinem Flaum fehlt. Eine Beere aus dem Korb stillt seinen Hunger.",
@@ -15,9 +15,11 @@ const WORDS := [
 	"Hut und Tuch kannst du kombinieren. Die eigenen Fellfarben bleiben unter der Kleidung erhalten.",
 	"Im Nest unter „Momente“ findest du Geschenke, Lieder und Erinnerungen. Junge lernen beim Zuschauen.",
 	"Ein Ei kostet fünf Punkte und brütet 15 Spielminuten. Lebt kein Flaum mehr, wartet ein Ei im Nest.",
-	"Erfüllte Wünsche, neue Lektionen und gemeinsame Erfolge bringen Punkte. Deine Herzen bleiben dir."
+	"Erfüllte Wünsche, neue Lektionen und gemeinsame Erfolge bringen Punkte. Deine Herzen bleiben dir.",
+	"Tippe auf das Plus neben dem Nest. Zeig den Bau und schließe die Karte. Streiche später über den Sitz."
 ]
-enum View { CLOSED, GUIDE, NEST, HISTORY, STOCK, MOMENTS }
+enum View { CLOSED, GUIDE, NEST, HISTORY, STOCK, MOMENTS, BUILD }
+var workshop := preload("res://workshop.gd").new()
 var view := View.CLOSED
 var entries := []
 var current := 0
@@ -42,6 +44,7 @@ func setup(parent) -> void:
 	ui = parent
 	game = ui.scene
 	diary = game.diary
+	workshop.setup(self)
 
 func active() -> bool:
 	return view != View.CLOSED
@@ -59,6 +62,7 @@ func close() -> void:
 
 func open(page: View, index := -1) -> void:
 	view = page
+	if page == View.BUILD: workshop.reset()
 	beat = -1
 	topic = index
 	offset = 0
@@ -67,6 +71,7 @@ func open(page: View, index := -1) -> void:
 	ui.ui.queue_redraw()
 
 func context() -> int:
+	if view == View.BUILD: return 12
 	if view == View.STOCK: return 3
 	if view == View.NEST: return 10
 	if view in [View.HISTORY,View.MOMENTS]: return 9
@@ -85,9 +90,9 @@ func tab(i: int) -> Rect2:
 	return rect(11+i*step,10,step-3,40)
 
 func tile(i: int) -> Rect2:
-	var n := 4 if ui.wide else 3
-	var w := 137 if ui.wide else 109
-	var h := 80 if ui.wide else 99
+	var n := 5 if ui.wide else 3
+	var w := 109
+	var h := 80
 	return rect(15+i%n*w,55+i/n*h,w-5,h-5)
 
 func action(i: int) -> Rect2:
@@ -122,6 +127,7 @@ func picture(i: int, p: Vector2, w: float, after := false) -> void:
 		8: ui.item(15 if after else 12,p,w)
 		9: ui.icon(1 if after else 0,p,w)
 		10: sprite(8 if after else 7,p,w)
+		12: workshop.picture(p,w,after)
 		11:
 			if after: sprite(7,p,w)
 			else: ui.icon(6,p,w)
@@ -152,6 +158,9 @@ func preview(p: Vector2, w: float) -> void:
 func paint() -> void:
 	ui.backdrop()
 	var origin: Vector2 = ui.card_rect().position
+	if view == View.BUILD:
+		workshop.paint()
+		return
 	if view == View.STOCK:
 		paint_stock()
 		return
@@ -162,7 +171,7 @@ func paint() -> void:
 			for i in TOPICS.size():
 				var r := tile(i)
 				ui.box(r,14,Color("f6e8c8"))
-				picture(i,r.get_center()-Vector2(0,10),46 if ui.wide else 58)
+				picture(i,r.get_center()-Vector2(0,10),46)
 				ui.label(TOPICS[i],Vector2(r.get_center().x,r.end.y-10),13,ui.PINE,true,true)
 			return
 		preview(origin+(Vector2(135,142) if ui.wide else Vector2(177,149)),138)
@@ -263,6 +272,9 @@ func click(p: Vector2) -> void:
 	if not card.has_point(p) or p.distance_to(card.position+Vector2(card.size.x-28,28)) < 24:
 		close()
 		return
+	if view == View.BUILD:
+		workshop.click(p)
+		return
 	if view == View.STOCK:
 		if action(0).has_point(p):
 			close()
@@ -336,6 +348,7 @@ func finish_tip() -> void:
 	next_tip = game.time+6.0
 
 func tick(dt: float) -> void:
+	if view == View.BUILD: workshop.tick(dt)
 	if beat >= 0: play_step(dt)
 	if demo >= 0:
 		demo += dt
@@ -390,7 +403,7 @@ func show_card(id := -1, who := "") -> void:
 	for i in range(game.life.cards.size()-1,-1,-1):
 		var c: Dictionary = game.life.cards[i]
 		if c.get("status","") == "unterwegs": continue
-		if who == "" or who in [c.who,c.get("other",""),c.get("source","")]:
+		if who == "" or who in [c.who,c.get("other",""),c.get("source","")] or who in c.get("builders",[]):
 			if id == i: current = entries.size()
 			entries.append(i)
 
