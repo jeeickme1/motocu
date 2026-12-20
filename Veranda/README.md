@@ -4,7 +4,19 @@ Lio mit grünen Blattohren und Pip mit goldenen Ohren leben auf der Baumhausvera
 
 ## Spielen
 
-[Android-Spiel 0.4.0 herunterladen](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+[Android-Spiel 0.5.0 herunterladen](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+
+### Die Familie wächst
+
+1. Tippe auf den Ortsnamen oben rechts in der Spielleiste, zum Beispiel **Veranda**. Öffne **Familie** und wähle **Miri einladen**. Miri ist Pips Mutter und zieht im Garten ein, sofern dort Platz ist.
+2. Ernte im Garten eine Beere. Öffne wieder **Familie** und wähle **Kapsel pflanzen**. Die Kapsel steht am Fenster der Baumstube.
+3. Lass die Szene 30 Spielsekunden laufen. Jede abgeschlossene Pflegeaktion bei Lio oder Miri verkürzt die verbleibende Zeit um sechs Sekunden. Bei offenen Karten ruht die Zeit.
+4. Tippe die reife Kapsel an oder öffne **Familie** und wähle **Juna schlüpfen lassen**. Hat die Stube keinen Platz, zieht Juna am nächsten freien Ort ein. Eine Blüte am Ohr hilft dir, sie zu erkennen.
+5. Tippe die Familienmitglieder im Stammbaum an. Bei den Eltern siehst du die verfügbaren Varianten, bei den Kindern die sichtbaren Farben und die Beiträge beider Eltern. Über **Besuchen** öffnest du den jeweiligen Steckbrief.
+
+Diese Version hat eine Familie mit vier möglichen Bewohnern. Pip hat festgelegte Merkmale. Bei Juna wählt das Spiel beim Pflanzen für jedes Merkmal unabhängig je eine Variante von Lio und Miri aus und speichert sie sofort. Fell und Ohren können zusammen vier Farbkombinationen ergeben. Die Regeln in `family.gd` folgen dem [Genpool-Konzept](../Spielkonzept.md). Die Reihenfolge der Varianten steht für Lio und Miri. Ein Neustart erhält die Auswahl. Rituale lernt ein Junges durch Beobachtung.
+
+Gemeinsames Kuscheln erhöht die Nähe und stärkt die Beziehung der beiden anwesenden Moosflaums. Das Spiel merkt sich die gemeinsamen Kuschelmomente für jedes Paar. Wer Nähe sucht, bevorzugt vertraute Familienmitglieder. Bewohner können sich auf alle drei Orte aufteilen. Gleichzeitige Rituale in verschiedenen Zimmern sind noch nicht möglich.
 
 ### Das erste Regenlied
 
@@ -28,7 +40,7 @@ Mit **Sport** im Steckbrief startet eine Runde mit fünf Sprüngen. Das Training
 
 ### Pflege und Einrichtung
 
-Tippe auf **Lio oder Pip**, auf das kleine Bild über dem Kopf oder auf ein Porträt oben links. Im Steckbrief erzählt jedes Moosflaum etwas über sich. Solange du liest, bleibt die Zeit stehen. Tippe auf das Kreuz oder neben die Karte, um wieder zuzusehen.
+Tippe auf **ein Moosflaum**, auf das kleine Bild über dem Kopf oder auf ein Porträt oben links. Im Steckbrief erzählt jedes Moosflaum etwas über sich. Solange du liest, bleibt die Zeit stehen. Tippe auf das Kreuz oder neben die Karte, um wieder zuzusehen.
 
 Die fünf Balken zeigen, wie gut es dem Moosflaum geht. Fällt ein Wert unter die Hälfte, zeigt eine Gedankenblase den stärksten Wunsch. Im Steckbrief leuchtet die passende Zeile goldgelb. Tippe auf die Zeile, um zu helfen.
 
@@ -48,7 +60,7 @@ Rechts oben schaltest du den Ton ein oder pausierst das Spiel. An der Tastatur f
 
 ### Spielstand
 
-Das Spiel übernimmt die Herzen aus 0.2.0. Es speichert Aufenthaltsorte, Garten, Schwierigkeitsgrad, Fitness, Bedürfnisse, Herzen, Vorlieben, Rituale, Lob, gemeinsame Kuschelmomente, Wetter, Einrichtung und Ton lokal in `user://friendship.cfg`. Gespeichert wird bei wichtigen Aktionen, etwa alle zehn Spielsekunden und beim Wechsel in den Hintergrund. Angefangene Bewegungen und das Zeitfenster zum Loben werden beim Neustart nicht fortgesetzt. Während der Abwesenheit sinken keine Werte. Im Browser hängt die Aufbewahrung der Daten vom verwendeten Browserprofil und der Adresse ab.
+Das Spiel übernimmt die Herzen aus 0.2.0. Es speichert Familienmitglieder, Erbanlagen, Beziehungen, Aufenthaltsorte, Garten, Schwierigkeitsgrad, Fitness, Bedürfnisse, Herzen, Vorlieben, Rituale, Lob, gemeinsame Kuschelmomente, Wetter, Einrichtung und Ton lokal in `user://friendship.cfg`. Gespeichert wird bei wichtigen Aktionen, etwa alle zehn Spielsekunden und beim Wechsel in den Hintergrund. Angefangene Bewegungen und das Zeitfenster zum Loben werden beim Neustart nicht fortgesetzt. Während der Abwesenheit sinken keine Werte. Im Browser hängt die Aufbewahrung der Daten vom verwendeten Browserprofil und der Adresse ab.
 
 ## Weitere Möglichkeiten zum Starten
 
@@ -62,7 +74,7 @@ Beide Wesen haben einen eigenen Rhythmus. Bewegung kostet Energie. Hunger führt
 
 Die Figuren verwenden je neun handlungsabhängige Einzelbilder. `moosflaum.gd` steuert Entscheidungen, Schritte, Blickrichtung und Körperposen. `veranda.gd` platziert die Figuren und Gegenstände, wechselt das Bühnenbild je nach Fensterformat und zeichnet Regen, Tropfen, Lichtpunkte und Blätter. `sounds.gd` erzeugt die kurzen Töne lokal.
 
-`controls.gd` zeichnet die Steckbriefe, Wunschblasen und Schaltflächen und verarbeitet Berührungen. `rituals.gd` koordiniert das Vormachen, Zuschauen, Üben und Loben. Die Eingabe speichert vier Pausen zwischen 0,35 und 1,3 Sekunden in Schritten von 0,05 Sekunden. Neugier beeinflusst die Wiederholung, Spieltrieb die Falterjagd und Anhänglichkeit den Wunsch nach Nähe. Das Lernen folgt lokalen Regeln. Vererbung und Hausbau sind im [Spielkonzept](../Spielkonzept.md) beschrieben und für spätere Versionen vorgesehen.
+`controls.gd` zeichnet die Steckbriefe, Wunschblasen und Schaltflächen und verarbeitet Berührungen. `rituals.gd` koordiniert das Vormachen, Zuschauen, Üben und Loben. Die Eingabe speichert vier Pausen zwischen 0,35 und 1,3 Sekunden in Schritten von 0,05 Sekunden. Neugier beeinflusst die Wiederholung, Spieltrieb die Falterjagd und Anhänglichkeit den Wunsch nach Nähe. Das Lernen folgt lokalen Regeln. Mit `family.gd` verwaltet das Spiel die Kapsel, Erbanlagen und Beziehungen. Der Shader `fur.gdshader` färbt die Blattohren passend zum jeweiligen Moosflaum.
 
 ## Simulation testen und Webversion bauen
 
@@ -77,13 +89,13 @@ python3 offline.py
 python3 -m http.server 8765 --directory build --bind 127.0.0.1
 ```
 
-Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
+Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
 
 [Godot-Lizenz](Godot-LICENSE.txt) · [Drittanbieterhinweise](Godot-COPYRIGHT.txt)
 
 ## APK für Android erstellen
 
-Das Android-Profil erzeugt die Testversion 0.4.0 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
+Das Android-Profil erzeugt die Testversion 0.5.0 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
 
 Für die Signatur einen eigenen Keystore außerhalb des Projekts verwenden. Die Umgebungsvariablen `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` und `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` sicher bereitstellen. Updates über eine vorhandene Installation brauchen denselben Signaturschlüssel.
 
@@ -92,7 +104,7 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --import
 godot --headless --export-release Android
-apksigner verify --verbose build/Motocu-0.4.0.apk
+apksigner verify --verbose build/Motocu-0.5.0.apk
 ```
 
 Die signierte Test-APK liegt im Ordner `build/` im Stammverzeichnis des Repositorys. Lokale Exporte in `Veranda/build/` und Signaturschlüssel bleiben außerhalb der Versionsverwaltung.

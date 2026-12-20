@@ -39,6 +39,7 @@ func test() -> void:
 	test_care()
 	test_learning()
 	test_sport()
+	test_family()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -230,3 +231,70 @@ func test_sport() -> void:
 	check(restored.expanded and restored.lio.workouts == 1 and restored.room == 2, "Home and fitness saved")
 	restored.free()
 	print("Sport and home tests passed" if not failed else "Errors found")
+
+func test_family() -> void:
+	const Family = preload("res://family.gd")
+	seed(234)
+	var colors := {}
+	for i in 4096:
+		var genes := Family.inherit(Family.PARENTS[0],Family.PARENTS[1])
+		check(genes[1][1] == "g","Gold from Miri")
+		var key := Family.fur(genes)+Family.ears(genes)
+		colors[key] = colors.get(key,0)+1
+	print("Inheritance ",colors)
+	check(colors.size() == 4 and abs(colors.get("KastanieGold",0)-512) < 90,"Independent inheritance")
+	var data := ConfigFile.new()
+	data.set_value("home","hugs",2)
+	data.set_value("home","garden",[1,0.2,false])
+	data.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var ui = scene.controls
+	check(scene.family.close_to(scene.lio,scene.pip) == 2, "Import old bonds")
+	ui.click(ui.tool_rect(2).get_center())
+	ui.click(ui.page_tab(2).get_center())
+	ui.click(ui.family_action().get_center())
+	var miri = scene.member("Miri")
+	check(miri != null and miri.visible and scene.residents.size() == 3, "Invite Miri")
+	ui.click(ui.tool_rect(2).get_center())
+	ui.click(ui.page_tab(2).get_center())
+	ui.click(ui.family_action().get_center())
+	check(scene.berries == 0 and scene.family.growing() and scene.room == 1, "Plant capsule")
+	advance(scene,5)
+	scene.save_game()
+	var genes: Array = scene.family.genes.Juna.duplicate()
+	scene.free()
+	var home := Scene.instantiate()
+	home.save_path = save_path
+	root.add_child(home)
+	check(home.family.genes.Juna == genes and home.family.progress > 4 and not home.family.start_seed(), "Seed survives reopening")
+	home.grow_family()
+	check(home.member("Juna") == null, "Cannot hatch early")
+	advance(home,26)
+	home.grow_family()
+	var juna = home.member("Juna")
+	check(juna != null and juna.visible and home.residents.size() == 4, "Juna joins")
+	check(juna.chestnut == (genes[0] == "kk"), "Fur matches genes")
+	var visits := {}
+	for i in 5400:
+		home._process(1.0/30)
+		for animal in home.residents:
+			if animal.partner != null:
+				check(animal.partner.room == animal.room and animal.partner.side != animal.side,"Separate positions")
+			check(home.occupants(animal.room).size() <= 2,"Room capacity")
+			if animal == juna:
+				visits[animal.room] = true
+	check(visits.size() >= 2, "Juna travels independently")
+	for animal in home.residents:
+		home.controls.click(home.controls.avatar(animal).get_center())
+		check(home.controls.selected == animal and home.room == animal.room,"Find each resident")
+		home.controls.open_profile(null)
+	home.save_game()
+	home.free()
+	var saved := Scene.instantiate()
+	saved.save_path = save_path
+	root.add_child(saved)
+	check(saved.residents.size() == 4 and saved.family.genes.Juna == genes and saved.family.born,"No duplicate or reroll after hatching")
+	saved.free()
+	print("Family tests passed" if not failed else "Errors found")

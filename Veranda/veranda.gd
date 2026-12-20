@@ -13,6 +13,78 @@ var tall := false
 var lio := Lumi.new()
 var pip := Lumi.new()
 var residents: Array = []
+const Family = preload("res://family.gd")
+var family := Family.new()
+var pair := []
+
+func member(who: String):
+	for animal in residents:
+		if animal.display_name == who:
+			return animal
+	return null
+
+func add_resident(animal, load_saved: bool) -> void:
+	add_child(animal)
+	if load_saved:
+		animal.load_from(saved_game)
+	animal.cared.connect(remember)
+	animal.tap.connect(strike.bind(animal))
+	animal.greeting.connect(greet.bind(animal))
+	if occupants(animal.room).size() >= 2:
+		for place in 3:
+			if occupants(place).size() < 2:
+				animal.room = place
+				break
+	place_actor(animal,animal.room)
+	residents.append(animal)
+
+func place_actor(animal,place: int) -> void:
+	var present := occupants(place)
+	animal.room = place
+	if not present.is_empty():
+		animal.side = -present[0].side
+	animal.facing = -animal.side
+
+func new_member(who: String, load_saved: bool) -> void:
+	var animal := Lumi.new()
+	animal.setup(who == "Juna",null)
+	animal.room = 2 if who == "Miri" else 1
+	animal.configure_member(who,family.genes[who])
+	animal.next_trip = time + (42 if who == "Miri" else 31)
+	add_resident(animal,load_saved)
+	if not load_saved:
+		animal.height = animal.stature*unit
+		animal.position = home(animal)
+		animal.start(Lumi.Mood.WATCH,instrument(animal),2.5)
+		visit(animal.room)
+		controls.open_profile(null)
+		controls.show_message("Willkommen, " + who + "!",5,4.0)
+		save_game()
+
+func grow_family() -> void:
+	if not family.invited:
+		family.invited = true
+		new_member("Miri",false)
+	elif not family.growing() and not family.born:
+		if berries < 1:
+			visit(2)
+			controls.open_profile(null)
+			controls.show_message("Ernte eine Beere für die Kapsel",2)
+		elif family.start_seed():
+			berries -= 1
+			visit(1)
+			controls.open_profile(null)
+			controls.show_message("Die Samenkapsel wächst",7)
+			save_game()
+	elif family.growing():
+		if family.progress >= Family.GROW_TIME:
+			family.born = true
+			new_member("Juna",false)
+		else:
+			visit(1)
+			controls.open_profile(null)
+			controls.show_message("Pflege Lio oder Miri zum Wachsen",7)
+
 const ROOMS := preload("res://art/rooms.png")
 const PLACES := ["Veranda","Baumstube","Garten"]
 var room := 0
@@ -58,7 +130,7 @@ func here() -> Array:
 
 func refresh_rooms() -> void:
 	for animal in residents:
-		animal.visible = animal.room == room and not (cuddling and hug_time > 0 and animal in [lio,pip])
+		animal.visible = animal.room == room and not (painted_hug() and animal in pair)
 		animal.partner = null
 		for other in residents:
 			if animal != other and animal.room == other.room:
@@ -72,10 +144,16 @@ func visit(place: int) -> void:
 	refresh_rooms()
 
 func can_enter(actor,place: int) -> bool:
-	for other in occupants(place):
-		if other.side == actor.side:
-			return false
-	return true
+	return actor.room != place and occupants(place).size() < 2
+
+func companion(actor):
+	var best = null
+	for other in residents:
+		if other == actor:
+			continue
+		if best == null or family.close_to(actor,other) > family.close_to(actor,best):
+			best = other
+	return best
 
 func travel(actor) -> void:
 	if time < actor.next_trip or actor.care >= 0 or actor.expression >= 0 or actor.moving or actor.praise_time > 0:
@@ -87,7 +165,10 @@ func travel(actor) -> void:
 	if actor.energy < 0.45:
 		target = 1
 	elif actor.affection < 0.38:
-		target = actor.partner.room if actor.partner else (pip.room if actor == lio else lio.room)
+		var friend = companion(actor)
+		if actor.partner == friend:
+			return
+		target = friend.room
 	if not can_enter(actor,target):
 		target = (actor.room+1)%3
 		if not can_enter(actor,target):
@@ -95,7 +176,7 @@ func travel(actor) -> void:
 	if not can_enter(actor,target):
 		return
 	var before: int = actor.room
-	actor.room = target
+	place_actor(actor,target)
 	actor.answer = -1
 	actor.invited = false
 	actor.position = home(actor)
@@ -129,6 +210,7 @@ func expand_garden() -> void:
 		queue_redraw()
 
 func save_game() -> void:
+	family.save(saved_game)
 	for animal in residents:
 		animal.save_to(saved_game)
 	saved_game.set_value("home","difficulty",rituals.difficulty)
@@ -162,35 +244,41 @@ func hug_spot() -> Vector2:
 	return size * Vector2(0.5,0.835 if tall else 0.87)
 
 func can_hug() -> bool:
-	return lio.room == pip.room and lio.room == room and rituals.performer == null and rituals.ready_to_try(lio) and rituals.ready_to_try(pip)
+	var local := here()
+	return local.size() == 2 and rituals.performer == null and rituals.ready_to_try(local[0]) and rituals.ready_to_try(local[1])
+
+func painted_hug() -> bool:
+	return cuddling and hug_time > 0 and lio in pair and pip in pair
 
 func begin_hug() -> void:
 	if not can_hug():
 		return
+	pair = here()
 	cuddling = true
 	hug_time = 0.0
-	for animal in [lio,pip]:
+	for animal in pair:
 		animal.answer = -1
 		animal.expression = 9
-		animal.start(Lumi.Mood.WATCH,hug_spot()+Vector2(animal.side*animal.height*0.35,0),12.0)
+		animal.start(Lumi.Mood.WATCH,hug_spot()+Vector2(animal.side*animal.height*0.29,0),12.0)
 
 func update_hug(dt: float) -> void:
 	if not cuddling:
-		if time > next_hug and minf(pip.affection,lio.affection) < 0.36 and can_hug():
+		if time > next_hug and can_hug() and minf(here()[0].affection,here()[1].affection) < 0.36:
 			begin_hug()
 		return
-	if lio.moving or pip.moving:
+	if pair[0].moving or pair[1].moving:
 		return
-	lio.hide()
-	pip.hide()
 	hug_time += dt
+	for animal in pair:
+		animal.expression = 1
+		animal.visible = not painted_hug() and animal.room == room
 	if hug_time >= 3.8:
 		end_hug(true)
 
 func end_hug(completed: bool) -> void:
 	cuddling = false
 	next_hug = time + 46
-	for animal in [lio,pip]:
+	for animal in pair:
 		animal.visible = animal.room == room
 		animal.expression = -1
 		animal.start(Lumi.Mood.WATCH,instrument(animal),1.6)
@@ -198,10 +286,17 @@ func end_hug(completed: bool) -> void:
 			animal.affection = minf(1,animal.affection+0.38)
 	if completed:
 		hugs += 1
-		controls.show_message("Lio und Pip kuscheln gern",5)
+		family.bond(pair[0],pair[1])
+		if pair[0].room == room:
+			controls.show_message(pair[0].display_name+" und "+pair[1].display_name+" kuscheln",5)
 		save_game()
+	pair = []
 
 func remember(actor, need: int, fulfilled: bool) -> void:
+	if not actor.child and family.nurture(6.0):
+		controls.show_message("Die Samenkapsel ist bereit!",7,4.0)
+		save_game()
+		return
 	save_game()
 	if fulfilled:
 		queue_redraw()
@@ -213,7 +308,7 @@ func remember(actor, need: int, fulfilled: bool) -> void:
 func offer(need: int, animal) -> bool:
 	if frozen or not animal.available(need):
 		return false
-	if cuddling and animal in [lio,pip]:
+	if cuddling and animal in pair:
 		end_hug(false)
 	rituals.interrupt(animal)
 	if not animal.offer(need,self):
@@ -247,13 +342,13 @@ func _ready() -> void:
 	add_child(rituals)
 	lio.setup(false,pip)
 	pip.setup(true,lio)
-	residents = [lio,pip]
-	for animal in residents:
-		add_child(animal)
-		animal.load_from(saved_game)
-		animal.cared.connect(remember)
-		animal.tap.connect(strike.bind(animal))
-		animal.greeting.connect(greet.bind(animal))
+	family.restore(saved_game,hugs)
+	add_resident(lio,true)
+	add_resident(pip,true)
+	if family.invited:
+		new_member("Miri",true)
+	if family.born:
+		new_member("Juna",true)
 	add_child(front)
 	front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -278,17 +373,16 @@ func resize_stage() -> void:
 	unit = minf(1.0,size.x / 898)
 	bowl = size * Vector2(0.5,0.704 if tall else 0.755)
 	basket = size * Vector2(0.47,0.9 if tall else 0.914)
-	lio.height = 328 * unit
-	pip.height = 238 * unit
 	for animal in residents:
+		animal.height = animal.stature*unit
 		if old == Vector2.ZERO:
 			animal.position = instrument(animal) + Vector2(animal.side * unit * 52,0)
 		else:
 			animal.position = fit_actor(animal, animal.position * size / old)
 			animal.destination = fit_actor(animal, animal.destination * size / old)
 			animal.queue_redraw()
-			if cuddling and animal in [lio,pip]:
-				animal.destination = hug_spot()+Vector2(animal.side*animal.height*0.35,0)
+			if cuddling and animal in pair:
+				animal.destination = hug_spot()+Vector2(animal.side*animal.height*0.29,0)
 				if not animal.moving:
 					animal.position = animal.destination
 				continue
@@ -340,6 +434,9 @@ func _process(dt: float) -> void:
 	dt = minf(dt,0.1)
 	time += dt
 	hit += dt
+	if family.nurture(dt):
+		save_game()
+		controls.show_message("Die Samenkapsel ist bereit!",7,5.0)
 	if time >= next_weather:
 		set_weather(1-weather)
 	rain = move_toward(rain,1.0-weather,dt*0.9)
@@ -350,7 +447,7 @@ func _process(dt: float) -> void:
 	rituals.tick(dt)
 	if time > next_call:
 		next_call = time + randf_range(11,21)
-		var caller := lio if randf() < 0.5 else pip
+		var caller = residents.pick_random()
 		caller.invited = true
 		sounds.play_note(2)
 	for animal in residents:
@@ -368,6 +465,9 @@ func glow(where: Vector2, dimensions: Vector2, tint: Color) -> void:
 func shadow(point: Vector2, width: float, intensity: float) -> void:
 	glow(point,Vector2(width,width*0.25),Color(0.21,0.075,0.018,intensity))
 	glow(point,Vector2(width*0.72,width*0.09),Color(0.22,0.09,0.025,intensity*0.92))
+
+func seed_position() -> Vector2:
+	return size*Vector2(0.5,0.547)
 
 func _draw() -> void:
 	var art := PORTRAIT if tall else LANDSCAPE
@@ -392,6 +492,12 @@ func _draw() -> void:
 		var d := minf(0.17*size.x,123)
 		draw_texture_rect_region(Controls.ICONS,Rect2(pos-Vector2.ONE*d*0.5,Vector2.ONE*d),
 			Rect2(826,830,425,407))
+	if room == 1 and family.growing():
+		var origin := seed_position()
+		var index := family.picture("Juna")
+		var d := 149*unit
+		glow(origin,Vector2.ONE*245*unit,Color(1,0.87,0.3,0.55+0.27*sin(4*time)))
+		draw_texture_rect_region(Family.ART,Rect2(origin-Vector2.ONE*d*0.5,Vector2.ONE*d),Rect2(418*index,0,418,403))
 	if decor[1]:
 		var lantern := size*Vector2(0.76,0.33)
 		draw_line(Vector2(lantern.x,0),lantern,Color("684125"),4*unit)
@@ -442,7 +548,7 @@ func draw_front() -> void:
 	var pulse := maxf(0.0,1.0-hit*3.0)
 	front.draw_texture_rect_region(PROPS,Rect2(bowl - Vector2(87,110)*unit,Vector2(174,118)*unit),
 		Rect2(40,74,589,461))
-	if cuddling and hug_time > 0 and lio.room == room:
+	if painted_hug() and lio.room == room:
 		var d := 356*unit
 		front.draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(hug_spot()-Vector2(0.5,0.94)*d,Vector2.ONE*d),Rect2(0,836,427,418))
 	if pulse > 0:

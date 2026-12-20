@@ -123,11 +123,14 @@ func finish() -> void:
 	encore_at = scene.time + 3.2
 	scene.save_game()
 
+func can_retry(actor) -> bool:
+	return performer == null and ready_to_try(actor)
+
 func praise(actor) -> bool:
 	if actor.praise_time <= 0:
 		return false
 	if actor.skills[actor.praise_kind].get("last_slip",-1) >= 0:
-		if performer != null or not ready_to_try(actor):
+		if not can_retry(actor):
 			return false
 		begin(actor,actor.praise_kind,false)
 		return true
@@ -145,6 +148,8 @@ func praise(actor) -> bool:
 func tick(dt: float) -> void:
 	note_age += dt
 	for actor in scene.residents:
+		if actor.praise_time > 0 and actor.skills[actor.praise_kind].get("last_slip",-1) >= 0 and not can_retry(actor):
+			continue
 		actor.praise_time = maxf(0,actor.praise_time-dt)
 	if performer != null:
 		if performer.moving:

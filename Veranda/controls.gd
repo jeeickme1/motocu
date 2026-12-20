@@ -8,8 +8,10 @@ const MOSS := Color("39674f")
 const GOLD := Color("eab467")
 const TINT := [Color("e27b4f"),Color("9580bb"),Color("419c9e"),Color("e87385"),Color("e8a133")]
 const NEEDS := ["Sättigung", "Energie", "Spielspaß", "Nähe", "Fitness"]
+const Family = preload("res://family.gd")
+var focus := 2
 const Rituals = preload("res://rituals.gd")
-enum Page { NONE, LESSON, HOME, PLACES, ALBUM }
+enum Page { NONE, LESSON, HOME, PLACES, FAMILY, ALBUM }
 var panel := Page.NONE
 var pupil
 var lesson := 0
@@ -47,7 +49,12 @@ func _ready() -> void:
 		ui.add_child(gesture)
 		gestures.append(gesture)
 	ui.draw.connect(paint)
-	show_message("Tippe auf Vormachen", 6, 6.0)
+	if not scene.family.invited:
+		show_message("Über den Ortsnamen zu Familie",6,6.0)
+	elif scene.family.growing():
+		show_message("Die Samenkapsel wartet in der Stube",7,5.0)
+	else:
+		show_message("Tippe auf Vormachen",6,5.0)
 
 func layout(pixels: Vector2) -> void:
 	wide = pixels.aspect() > 1.28
@@ -92,6 +99,9 @@ func _process(dt: float) -> void:
 	ui.queue_redraw()
 
 func avatar(actor) -> Rect2:
+	if scene.residents.size() > 2:
+		var step := 49 if wide else 60
+		return Rect2(10+step*scene.residents.find(actor),9,step-4,56)
 	return Rect2(14 + (99 if actor.child else 0),15,93,48)
 
 func card_rect() -> Rect2:
@@ -140,7 +150,7 @@ func click(p: Vector2) -> void:
 		if not card.has_point(p) or p.distance_to(card.position+Vector2(card.size.x-28,28)) < 25:
 			open_profile(null)
 			return
-		if panel in [Page.LESSON,Page.HOME,Page.PLACES]:
+		if panel in [Page.LESSON,Page.HOME,Page.PLACES,Page.FAMILY]:
 			panel_input(p)
 			return
 		if album_button().has_point(p):
@@ -178,7 +188,11 @@ func click(p: Vector2) -> void:
 			open_profile(animal)
 			return
 	var world: Vector2 = scene.to_local(p*factor)
-	if scene.cuddling and scene.lio.room == scene.room and scene.hug_time > 0 and world.distance_to(scene.hug_spot()-Vector2(0,164*scene.unit)) < 176*scene.unit:
+	if scene.room == 1 and scene.family.growing() and world.distance_to(scene.seed_position()) < 80*scene.unit:
+		panel = Page.FAMILY
+		focus = 3
+		return
+	if scene.painted_hug() and scene.lio.room == scene.room and world.distance_to(scene.hug_spot()-Vector2(0,164*scene.unit)) < 176*scene.unit:
 		open_profile(scene.lio if world.x < scene.size.x/2 else scene.pip)
 		return
 	# Prefer a visible prop over the corners of a character's bounding box.
@@ -245,7 +259,7 @@ func paint() -> void:
 	for gesture in gestures:
 		if gesture.visible:
 			gesture.hide()
-	if panel in [Page.LESSON,Page.HOME,Page.PLACES]:
+	if panel in [Page.LESSON,Page.HOME,Page.PLACES,Page.FAMILY]:
 		paint_panel()
 		return
 	if selected != null:
@@ -255,10 +269,14 @@ func paint() -> void:
 		var rect := avatar(actor)
 		box(rect,24,CREAM if actor.room == scene.room else Color("dedbc4"),GOLD,true)
 		var pos := rect.position
-		icon(int(actor.child),pos+Vector2(24,24),43)
-		label(actor.display_name,pos+Vector2(48,20),16,PINE,true)
-		icon(5,pos+Vector2(55,33),16)
-		label(str(mini(999,actor.hearts)), pos+Vector2(65,38),12,PINE,true)
+		if scene.residents.size() > 2:
+			portrait(actor.display_name,rect.get_center()-Vector2(0,8),35)
+			label(actor.display_name,rect.get_center()+Vector2(0,20),12,PINE,true,true)
+		else:
+			portrait(actor.display_name,pos+Vector2(24,24),43)
+			label(actor.display_name,pos+Vector2(48,20),16,PINE,true)
+			icon(5,pos+Vector2(55,33),16)
+			label(str(mini(999,actor.hearts)), pos+Vector2(65,38),12,PINE,true)
 		if actor.room == scene.room:
 			paint_thought(actor)
 	if scene.room == 2:
@@ -273,12 +291,12 @@ func paint() -> void:
 	paint_tools()
 	if scene.frozen:
 		banner("Pause  ·  Tippen zum Fortsetzen",7)
-	elif timer > 0 and (wide or maxf(scene.lio.praise_time,scene.pip.praise_time) == 0):
+	elif timer > 0 and (wide or not has_feedback()):
 		banner(message,message_icon)
 
 func paint_thought(actor) -> void:
-	if scene.cuddling and actor in [scene.lio,scene.pip]:
-		if actor.child and scene.hug_time > 0:
+	if actor in scene.pair:
+		if actor.side > 0 and scene.hug_time > 0:
 			icon(5,scene.to_global(scene.hug_spot()-Vector2(0,356)*scene.unit)/factor,26)
 		return
 	var need: int = actor.wish()
@@ -321,9 +339,9 @@ func banner(text: String, id: int) -> void:
 	var rect := Rect2((screen.x-w)*0.5,screen.y-57,w,39)
 	if wide:
 		rect.position = Vector2((screen.x-w)*0.5,screen.y-53)
-		if scene.lio.praise_time > 0 and scene.pip.praise_time > 0:
+		if has_feedback(-1) and has_feedback(1):
 			return
-		rect.position.x = screen.x-w-14 if scene.lio.praise_time > 0 else 14
+		rect.position.x = screen.x-w-14 if has_feedback(-1) else 14
 	box(rect,20,Color("193c32f7"),Color("ebcb8d"),true)
 	icon(id,rect.position+Vector2(22,20),26)
 	label(text,rect.position+Vector2(40,25),px,CREAM,true)
@@ -360,7 +378,7 @@ func paint_profile() -> void:
 	backdrop()
 	var pos := card_rect().position
 	var id := int(selected.child)
-	icon(id,pos+Vector2(51,48),78)
+	portrait(selected.display_name,pos+Vector2(51,48),78)
 	label(selected.display_name,pos+Vector2(97,46),28,PINE,true)
 	label("Jungtier" if id else "Erwachsen",pos+Vector2(98,66),14,MOSS)
 	var album := album_button()
@@ -374,7 +392,7 @@ func paint_profile() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,blurb.size.x,14,-1,PINE)
 	var wish: int = selected.wish()
 	var words: String = Lumi.WISHES[wish] if wish >= 0 else selected.activity()
-	if scene.cuddling:
+	if selected in scene.pair:
 		words = "Zeit zum Kuscheln"
 	elif selected == scene.rituals.witness:
 		words = "Lauscht aufmerksam"
@@ -438,7 +456,7 @@ func praise_rect(actor) -> Rect2:
 	var x := (screen.x-346)*0.5
 	if wide:
 		x = 14
-	if actor.child:
+	if actor.side > 0:
 		x = screen.x-x-169
 	return Rect2(x,screen.y-62,169,48)
 
@@ -468,6 +486,8 @@ func paint_tools() -> void:
 		var missed: int = skill.get("last_slip",-1)
 		icon(5 if missed < 0 else 6,r.position+Vector2(23,23),27)
 		var msg: String = actor.display_name+" loben" if missed < 0 else "%d/%d · Üben" % [skill.notes.size()-1,skill.notes.size()]
+		if missed >= 0 and not scene.rituals.can_retry(actor):
+			msg = "Üben nach Pause"
 		label(msg,r.position+Vector2(95,28),15,PINE,true,true)
 		ui.draw_line(r.position+Vector2(41,37),r.position+Vector2(41+actor.praise_time*11,37),MOSS,3,true)
 
@@ -526,11 +546,22 @@ func panel_rect(row: int, col := 0) -> Rect2:
 	return Rect2(pos+Vector2(15+col*165,[87,171,323][row]),Vector2(159,[59,56,81][row]))
 
 func panel_input(p: Vector2) -> void:
-	if panel in [Page.HOME,Page.PLACES]:
-		for i in 2:
+	if panel in [Page.HOME,Page.PLACES,Page.FAMILY]:
+		for i in 3:
 			if page_tab(i).has_point(p):
-				panel = [Page.PLACES,Page.HOME][i]
+				panel = [Page.PLACES,Page.HOME,Page.FAMILY][i]
 				return
+	if panel == Page.FAMILY:
+		for i in 4:
+			if relative_rect(i).has_point(p):
+				focus = i
+				return
+		if family_action().has_point(p):
+			if scene.family.born:
+				open_profile(scene.member(Family.NAMES[focus]))
+			else:
+				scene.grow_family()
+		return
 	if panel == Page.PLACES:
 		if expand_button().has_point(p):
 			scene.expand_garden()
@@ -583,12 +614,15 @@ func demonstrate(value: int) -> void:
 func paint_panel() -> void:
 	backdrop()
 	var pos := card_rect().position
-	if panel in [Page.PLACES,Page.HOME]:
-		for i in 2:
+	if panel in [Page.PLACES,Page.HOME,Page.FAMILY]:
+		for i in 3:
 			var tab := page_tab(i)
-			var active: bool = panel == [Page.PLACES,Page.HOME][i]
+			var active: bool = panel == [Page.PLACES,Page.HOME,Page.FAMILY][i]
 			box(tab,14,MOSS if active else Color("efe3c1"))
-			label(["Orte","Möbel"][i],tab.get_center()+Vector2(0,5),14,CREAM if active else PINE,true,true)
+			label(["Orte","Möbel","Familie"][i],tab.get_center()+Vector2(0,5),14,CREAM if active else PINE,true,true)
+	if panel == Page.FAMILY:
+		paint_family()
+		return
 	if panel == Page.PLACES:
 		paint_places()
 		return
@@ -608,7 +642,7 @@ func paint_panel() -> void:
 		if i < scene.here().size():
 			var actor = scene.here()[i]
 			box(r,17,Color("ffebbf") if pupil == actor else Color("f3ebd5"),GOLD if pupil == actor else Color.TRANSPARENT)
-			icon(int(actor.child),r.get_center()-Vector2(34,0),46)
+			portrait(actor.display_name,r.get_center()-Vector2(34,0),46)
 			label(actor.display_name,r.get_center()+Vector2(19,5),17,PINE,true,true)
 		else:
 			label("Allein hier",r.get_center()+Vector2(0,4),14,MOSS,false,true)
@@ -638,7 +672,7 @@ func paint_panel() -> void:
 			sprite.position = center-Vector2(0,12)
 			sprite.show()
 		label(Rituals.SIGNS[lesson][i],center+Vector2(0,29),16,CREAM,true,true)
-	var hint := "Danach kannst du loben."
+	var hint := "Danach loben oder üben."
 	if pupil.skills.has(lesson):
 		hint = "Neue Folge ersetzt die alte."
 	label(hint if ready else "Wähle ein waches Moosflaum.",target+Vector2(0,197 if wide else 178),13,MOSS,false,true)
@@ -650,7 +684,7 @@ func paint_item(i: int) -> void:
 	var enabled: bool = scene.can_hug() if i == 2 else scene.total_hearts() >= scene.COSTS[i]
 	var action := "Zusammen" if enabled else "Beschäftigt"
 	if i == 2 and not enabled:
-		details = "Nach der Pause"
+		details = "Zu zweit am selben Ort" if scene.here().size() != 2 else "Nach der Pause"
 	if i < 2:
 		action = "Wegräumen" if scene.decor[i] else "Aufstellen"
 		if not enabled:
@@ -674,7 +708,7 @@ func paint_album() -> void:
 	label(selected.traits(),origin,15,PINE,true)
 	label("Mag besonders",origin+Vector2(0,23),13,MOSS)
 	label(selected.favorite(),origin+Vector2(0,44),16,PINE,true)
-	label("Sport  %d   ·   Kuscheln  %d" % [selected.workouts,scene.hugs],origin+Vector2(0,71),14,MOSS)
+	label("Sport  %d   ·   Kuscheln  %d" % [selected.workouts,scene.family.hugs_for(selected)],origin+Vector2(0,71),14,MOSS)
 	if wide:
 		label("Erinnerungen",pos+Vector2(250,33),17,PINE,true)
 	for i in 2:
@@ -737,3 +771,91 @@ func paint_places() -> void:
 		label(" · ".join(names) if names else "Gerade leer",title+Vector2(0,21),14,MOSS,false,true)
 		box(Rect2(title+Vector2(-73,33),Vector2(146,41)),18,MOSS)
 		label("Hier bleiben" if scene.room == i else "Besuchen",title+Vector2(0,59),14,CREAM,true,true)
+
+func has_feedback(side := 0) -> bool:
+	for actor in scene.here():
+		if actor.praise_time > 0 and (side == 0 or actor.side == side):
+			return true
+	return false
+
+func portrait(who: String, center: Vector2, width: float) -> void:
+	if who in ["Lio","Pip"]:
+		icon(int(who == "Pip"),center,width)
+		return
+	var index: int = scene.family.picture(who)
+	ui.draw_texture_rect_region(Family.ART,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),
+		Rect2(index%3*418+2,index/3*418+2,413,401))
+
+func relative_rect(i: int) -> Rect2:
+	var pos := card_rect().position
+	var step := Vector2(141,119) if wide else Vector2(168,114)
+	return Rect2(pos + Vector2(14,60) + Vector2(i%2,i/2)*step,step-Vector2(10,21))
+
+func family_action() -> Rect2:
+	return Rect2(card_rect().position+(Vector2(301,239) if wide else Vector2(18,399)),
+		Vector2(255 if wide else 318,47))
+
+func paint_family() -> void:
+	var pos := card_rect().position
+	var family = scene.family
+	var join := relative_rect(0).end + Vector2(5,10)
+	for i in 4:
+		var r := relative_rect(i)
+		var who: String = Family.NAMES[i]
+		var line := Vector2(r.get_center().x,join.y)
+		ui.draw_polyline([r.get_center(),line,join],GOLD,3,true)
+		box(r,18,Color("ffe7af") if focus == i else Color("f5ecd4"),GOLD if focus == i else Color.TRANSPARENT)
+		var center := r.get_center()
+		portrait(who,center-Vector2(0,16),52)
+		var live = scene.member(who)
+		var place: String = scene.PLACES[live.room] if live != null else "Noch unterwegs"
+		if i == 3 and not family.born:
+			place = "Samenkapsel" if family.growing() else "Nachwuchs"
+		label(who,center+Vector2(0,19),15,PINE,true,true)
+		label(place,center+Vector2(0,36),12,MOSS,false,true)
+	icon(5,join,20)
+	var info := pos+(Vector2(304,71) if wide else Vector2(23,300))
+	var name: String = Family.NAMES[focus]
+	var details := ["Papa von Pip","Mama von Pip","Kind von Lio und Miri","Kind von Lio und Miri"]
+	if family.born and focus < 2:
+		details[focus] += " und Juna"
+	label(details[focus],info,15,PINE,true)
+	if name == "Juna" and not family.born:
+		label("Die Farben siehst du beim Schlüpfen.",info+Vector2(0,23),13,MOSS)
+		label("Beide Eltern geben je einen Samen.",info+Vector2(0,43),13,MOSS)
+	else:
+		var pair: Array = family.genes[name]
+		var fur: String = Family.fur(pair)
+		var ears: String = Family.ears(pair)
+		label("Fell  "+fur+"    ·    Ohren  "+ears,info+Vector2(0,21),14,MOSS)
+		# Rows for parents describe their available alleles. For children the
+		# two rows identify each contribution, including recessive traits.
+		for i in 2:
+			var words: String
+			if focus >= 2:
+				words = "Von %s   ·   %s und %s" % [Family.NAMES[i],Family.ALLELES[pair[0][i]],Family.ALLELES[pair[1][i]]]
+			else:
+				words = "%s   ·   %s und %s" % [["Fellsamen","Ohrsamen"][i],Family.ALLELES[pair[i][0]],Family.ALLELES[pair[i][1]]]
+			label(words,info+Vector2(0,41+i*18),13,PINE)
+	var button := family_action()
+	var action := "Miri einladen"
+	var hint := "Miri zieht zu ihrer Familie."
+	if family.born:
+		action = name+" besuchen"
+		var who = scene.member(name)
+		var other = scene.companion(who)
+		var shared: int = family.close_to(who,other)
+		hint = "%d Mal mit %s gekuschelt" % [shared,other.display_name] if shared > 0 else "Tippe auf ein Familienmitglied."
+	elif family.growing():
+		if family.progress >= Family.GROW_TIME:
+			action = "Juna schlüpfen lassen"
+			hint = "Die Kapsel öffnet sich!"
+		else:
+			action = "Zur Samenkapsel"
+			hint = "Wachstum  %d %%   ·   Pflege hilft" % floori(100*family.progress/Family.GROW_TIME)
+	elif family.invited:
+		action = "Kapsel pflanzen" if scene.berries > 0 else "Zum Garten"
+		hint = "Für Juna brauchst du eine Beere."
+	label(hint,button.position+Vector2(button.size.x/2,-14),13,MOSS,true,true)
+	box(button,18,MOSS)
+	label(action,button.get_center()+Vector2(0,5),16,CREAM,true,true)

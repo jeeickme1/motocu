@@ -60,13 +60,55 @@ var fitness := 0.57
 var workouts := 0
 var room := 0
 var next_trip := 0.0
+var chestnut := false
+var stature := 328.0
+
+func configure_member(who: String, genes: Array) -> void:
+	display_name = who
+	chestnut = genes[0] == "kk"
+	var gold: bool = genes[1] == "gg"
+	atlas = PIP if chestnut else LIO
+	material.set_shader_parameter("cutoff",0.12 if chestnut else 0.54)
+	material.set_shader_parameter("leaves",int(gold)-int(chestnut))
+	if who == "Miri":
+		stature = 305
+		curiosity = 0.73
+		playfulness = 0.57
+		sociability = 0.98
+		hunger = 0.25
+		affection = 0.36
+		story = "Ich bin Pips Mama. Ich kenne jedes Blatt im Garten und kuschle gern."
+	elif who == "Juna":
+		stature = 207
+		curiosity = 0.9
+		playfulness = 0.81
+		sociability = 0.7
+		story = "Ich bin Pips kleine Schwester. Ich mag Sprünge und trage eine Blüte."
+		fitness = 0.42
+		affection = 0.68
+		# A small flower distinguishes Juna even when she has Pip's colours.
+		var flower := Sprite2D.new()
+		flower.texture = preload("res://art/family.png")
+		flower.region_enabled = true
+		flower.region_rect = Rect2(837,420,411,400)
+		flower.name = "Flower"
+		flower.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		add_child(flower)
 
 func favorite() -> String:
 	if likes.max() == 0:
+		if display_name == "Miri":
+			return "Kuscheln"
+		if display_name == "Juna":
+			return "Hüpftraining"
 		return "Falter jagen" if child else "Trommeln"
 	return ["Erdbeeren", "Nickerchen", "Falter jagen", "Streicheln", "Sport"][likes.find(likes.max())]
 
 func traits() -> String:
+	if display_name == "Miri":
+		return "Gesellig und fürsorglich"
+	if display_name == "Juna":
+		return "Neugierig und sportlich"
 	return "Verspielt und anhänglich" if child else "Neugierig und musikalisch"
 
 func save_to(data: ConfigFile) -> void:
@@ -160,6 +202,8 @@ func finish_care() -> void:
 
 func setup(is_child: bool, other) -> void:
 	child = is_child
+	chestnut = child
+	stature = 238 if child else 328
 	next_trip = 35.0 if child else 54.0
 	curiosity = 0.65 if child else 0.93
 	playfulness = 0.94 if child else 0.45
@@ -342,7 +386,16 @@ func update_life(dt: float, scene) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var id := int(child)
+	var id := int(chestnut)
+	if has_node("Flower"):
+		var flower: Sprite2D = $Flower
+		var point := Vector2(-0.15,-0.83)
+		if frame == 8:
+			point = Vector2(0.13,-0.57)
+		elif frame == 6 or frame == 7:
+			point.y = -0.75
+		flower.position = Vector2(point.x*facing,point.y)*height - Vector2(0,lift)
+		flower.scale = Vector2.ONE*height*0.00059
 	if frame >= 9:
 		var cell := Rect2((frame-9)*418,418*id,418,407)
 		var k := height/395
