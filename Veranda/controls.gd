@@ -8,7 +8,16 @@ const MOSS := Color("39674f")
 const GOLD := Color("eab467")
 const TINT := [Color("e27b4f"),Color("9580bb"),Color("419c9e"),Color("e87385")]
 const NEEDS := ["Sättigung", "Energie", "Spielspaß", "Nähe"]
+const Rituals = preload("res://rituals.gd")
+enum Page { NONE, LESSON, HOME, ALBUM }
+var panel := Page.NONE
+var pupil
+var lesson := 0
+var notes := []
+var delays := []
+var last_press := 0
 var ui := Node2D.new()
+var gestures: Array[Sprite2D] = []
 var selected = null
 var scene
 var screen := Vector2.ZERO
@@ -27,8 +36,18 @@ func _ready() -> void:
 	bold.variation_embolden = 0.55
 	add_child(ui)
 	ui.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# The original dance frames need the same alpha cutoff as the on-stage sprites.
+	for i in 2:
+		var gesture := Sprite2D.new()
+		gesture.hframes = 3
+		gesture.vframes = 3
+		gesture.frame = 4 if i == 0 else 2
+		gesture.scale = Vector2.ONE*(48.0/418)
+		gesture.hide()
+		ui.add_child(gesture)
+		gestures.append(gesture)
 	ui.draw.connect(paint)
-	show_message("Tippe auf Lio oder Pip", 7, 7.0)
+	show_message("Tippe auf Vormachen", 6, 6.0)
 
 func layout(pixels: Vector2) -> void:
 	wide = pixels.aspect() > 1.28
@@ -39,8 +58,14 @@ func layout(pixels: Vector2) -> void:
 	ui.scale = Vector2.ONE*factor
 	ui.queue_redraw()
 
+func modal_open() -> bool:
+	return selected != null or panel != Page.NONE
+
 func open_profile(actor) -> void:
+	panel = Page.NONE
 	selected = actor
+	if actor != null:
+		actor.look_time = 1.4
 	timer = 0
 	ui.queue_redraw()
 
@@ -60,8 +85,9 @@ func feedback(actor, need: int, earned: bool) -> void:
 		show_message(actor.display_name + responses[need],need+2)
 
 func _process(dt: float) -> void:
-	if not scene.frozen:
-		timer = maxf(0,timer-dt)
+	if modal_open() or scene.frozen:
+		return
+	timer = maxf(0,timer-dt)
 	ui.queue_redraw()
 
 func avatar(actor) -> Rect2:
@@ -83,16 +109,19 @@ func head(actor) -> Vector2:
 
 func thought(actor) -> Vector2:
 	var p := head(actor) + Vector2(0,-29+sin(scene.time*2.7+actor.side)*3)
+	if scene.rituals.performer == actor or scene.rituals.witness == actor:
+		p.x = clampf(p.x,44,screen.x-44)
 	return Vector2(clampf(p.x,30,screen.x-30),maxf(91,p.y))
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE and selected != null:
+		if event.keycode == KEY_ESCAPE and modal_open():
 			open_profile(null)
 		elif event.keycode == KEY_M:
 			toggle_sound()
-		elif event.keycode == KEY_SPACE and selected == null:
+		elif event.keycode == KEY_SPACE and not modal_open():
 			scene.frozen = not scene.frozen
+			ui.queue_redraw()
 	# Godot sends a single emulated left click for the primary touch.
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		click(event.position/factor)
@@ -100,12 +129,23 @@ func _input(event: InputEvent) -> void:
 func toggle_sound() -> void:
 	scene.sounds.enabled = not scene.sounds.enabled
 	scene.sounds.play_note(1)
+	scene.save_game()
+	ui.queue_redraw()
 
 func click(p: Vector2) -> void:
-	if selected != null:
+	ui.queue_redraw()
+	if modal_open():
 		var card := card_rect()
 		if not card.has_point(p) or p.distance_to(card.position+Vector2(card.size.x-28,28)) < 25:
 			open_profile(null)
+			return
+		if panel in [Page.LESSON,Page.HOME]:
+			panel_input(p)
+			return
+		if album_button().has_point(p):
+			panel = Page.NONE if panel == Page.ALBUM else Page.ALBUM
+			return
+		if panel == Page.ALBUM:
 			return
 		for i in 4:
 			if row_rect(i).has_point(p):
@@ -122,16 +162,29 @@ func click(p: Vector2) -> void:
 		scene.frozen = false
 		return
 	for animal in [scene.lio,scene.pip]:
+		if animal.praise_time > 0 and praise_rect(animal).has_point(p):
+			scene.rituals.praise(animal)
+			return
+	for i in 3:
+		if tool_rect(i).has_point(p):
+			open_tool(i)
+			return
+	for animal in [scene.lio,scene.pip]:
 		if avatar(animal).has_point(p) or (animal.wish() >= 0 and p.distance_to(thought(animal)) < 28):
 			open_profile(animal)
 			return
 	var world: Vector2 = scene.to_local(p*factor)
+	if scene.cuddling and scene.hug_time > 0 and world.distance_to(scene.hug_spot()-Vector2(0,164*scene.unit)) < 176*scene.unit:
+		open_profile(scene.lio if world.x < scene.size.x/2 else scene.pip)
+		return
 	# Prefer a visible prop over the corners of a character's bounding box.
 	var reach: float = maxf(24*factor/scene.scale.x,80*scene.unit)
 	if world.distance_to(scene.basket-Vector2(0,63)*scene.unit) < reach:
 		quick_action(Lumi.Need.FOOD)
 		return
 	if world.distance_to(scene.bowl-Vector2(0,40)*scene.unit) < reach:
+		if scene.rituals.performer != null:
+			return
 		scene.strike(scene.lio)
 		for animal in [scene.lio,scene.pip]:
 			if animal.care == -1 and animal.mood not in [Lumi.Mood.SLEEP,Lumi.Mood.SNACK]:
@@ -185,6 +238,12 @@ func icon(index: int, center: Vector2, width: float, alpha := 1.0) -> void:
 	ui.draw_texture_rect_region(ICONS,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),src,Color(1,1,1,alpha))
 
 func paint() -> void:
+	for gesture in gestures:
+		if gesture.visible:
+			gesture.hide()
+	if panel in [Page.LESSON,Page.HOME]:
+		paint_panel()
+		return
 	if selected != null:
 		paint_profile()
 		return
@@ -198,15 +257,30 @@ func paint() -> void:
 		label(str(mini(999,actor.hearts)), pos+Vector2(65,38),12,PINE,true)
 		paint_thought(actor)
 	paint_switches()
+	paint_tools()
 	if scene.frozen:
 		banner("Pause  ·  Tippen zum Fortsetzen",7)
-	elif timer > 0:
+	elif timer > 0 and (wide or maxf(scene.lio.praise_time,scene.pip.praise_time) == 0):
 		banner(message,message_icon)
 
 func paint_thought(actor) -> void:
+	if scene.cuddling:
+		if actor.child and scene.hug_time > 0:
+			icon(5,scene.to_global(scene.hug_spot()-Vector2(0,356)*scene.unit)/factor,26)
+		return
 	var need: int = actor.wish()
 	var p := thought(actor)
-	if (actor.reward_time > 0 and actor.last_reward) or actor.care == Lumi.Need.LOVE:
+	var song = scene.rituals
+	if actor == song.performer or actor == song.witness:
+		var words := "Lauscht"
+		if actor == song.performer:
+			words = "Probiert" if song.beat == 0 else Rituals.SIGNS[song.kind][song.last_note]
+		box(Rect2(p-Vector2(41,17),Vector2(82,34)),16,CREAM,GOLD,true)
+		label(words,p+Vector2(0,4),14,PINE,true,true)
+		if actor == song.performer:
+			for i in 3:
+				ui.draw_circle(p+Vector2((i-1)*11,11),3,MOSS if i < song.beat else GOLD)
+	elif (actor.reward_time > 0 and actor.last_reward) or actor.care == Lumi.Need.LOVE:
 		var t: float = fposmod(scene.time,1.35)/1.35
 		for i in 3:
 			var u := fposmod(t+i/3.0,1.0)
@@ -219,12 +293,16 @@ func paint_thought(actor) -> void:
 
 func banner(text: String, id: int) -> void:
 	var px := 15
-	while bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x > (screen.x-408 if wide else screen.x-84):
+	var max_width := minf(255,screen.x*0.47-58) if wide else screen.x-84
+	while px > 10 and bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x > max_width:
 		px -= 1
 	var w := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+58
 	var rect := Rect2((screen.x-w)*0.5,screen.y-57,w,39)
 	if wide:
-		rect.position = Vector2((screen.x+87-w)*0.5,19)
+		rect.position = Vector2((screen.x-w)*0.5,screen.y-53)
+		if scene.lio.praise_time > 0 and scene.pip.praise_time > 0:
+			return
+		rect.position.x = screen.x-w-14 if scene.lio.praise_time > 0 else 14
 	box(rect,20,Color("193c32f7"),Color("ebcb8d"),true)
 	icon(id,rect.position+Vector2(22,20),26)
 	label(text,rect.position+Vector2(40,25),px,CREAM,true)
@@ -248,7 +326,7 @@ func paint_switches() -> void:
 		ui.draw_line(p+Vector2(4,-3),p+Vector2(10,3),CREAM,2,true)
 		ui.draw_line(p+Vector2(4,3),p+Vector2(10,-3),CREAM,2,true)
 
-func paint_profile() -> void:
+func backdrop() -> void:
 	var card := card_rect()
 	var pos := card.position
 	ui.draw_rect(Rect2(Vector2.ZERO,screen),Color("11291f91"))
@@ -257,15 +335,30 @@ func paint_profile() -> void:
 	ui.draw_circle(close,17,PINE,true,-1,true)
 	for j in [-1,1]:
 		ui.draw_line(close+Vector2(-6,6*j),close+Vector2(6,-6*j),CREAM,2.4,true)
+func paint_profile() -> void:
+	backdrop()
+	var pos := card_rect().position
 	var id := int(selected.child)
 	icon(id,pos+Vector2(51,48),78)
 	label(selected.display_name,pos+Vector2(97,46),28,PINE,true)
 	label("Jungtier" if id else "Erwachsen",pos+Vector2(98,66),14,MOSS)
+	var album := album_button()
+	box(album,16,MOSS)
+	label("Pflege" if panel == Page.ALBUM else "Album",album.get_center()+Vector2(0,5),14,CREAM,true,true)
+	if panel == Page.ALBUM:
+		paint_album()
+		return
 	var blurb := Rect2(pos+Vector2(20,88),Vector2(206 if wide else 316,60))
 	ui.draw_multiline_string(font,blurb.position+Vector2(0,14),selected.story,
 		HORIZONTAL_ALIGNMENT_LEFT,blurb.size.x,14,-1,PINE)
 	var wish: int = selected.wish()
 	var words: String = Lumi.WISHES[wish] if wish >= 0 else selected.activity()
+	if scene.cuddling:
+		words = "Zeit zum Kuscheln"
+	elif selected == scene.rituals.witness:
+		words = "Lauscht aufmerksam"
+	elif selected == scene.rituals.performer:
+		words = "Übt das Regenlied" if scene.rituals.kind == 0 else "Übt den Sonnentanz"
 	if selected.care >= 0:
 		words = "Schließen zum Fortsetzen"
 	var y := 192 if wide else 140
@@ -285,7 +378,7 @@ func paint_profile() -> void:
 		label("Gemeinsam %d / %d" % [count,(count/3+1)*3] if count < 15 else goal,footer+Vector2(74,0),14,MOSS,true)
 		icon(8,pos+Vector2(303,437),36)
 	if wide:
-		label("Was braucht " + selected.display_name + "?",pos+Vector2(251,33),17,PINE,true)
+		label("Bedürfnisse",pos+Vector2(251,33),17,PINE,true)
 	var values: Array = selected.levels()
 	for i in 4:
 		var r := row_rect(i)
@@ -306,3 +399,233 @@ func paint_profile() -> void:
 		var btn := Rect2(p+Vector2(r.size.x-117,8),Vector2(109,40))
 		box(btn,14,MOSS if enabled else Color("e2d9be"))
 		label(action,btn.get_center()+Vector2(0,5),14,CREAM if enabled else MOSS,true,true)
+
+func album_button() -> Rect2:
+	return Rect2(card_rect().position + (Vector2(419,7) if wide else Vector2(198,20)),Vector2(94,39))
+
+func tool_rect(i: int) -> Rect2:
+	var widths := [132,100,100]
+	var left := [0,140,248]
+	if wide:
+		var ratio := minf(1,(screen.x-346)/348.0)
+		return Rect2((screen.x+80-348*ratio)/2+left[i]*ratio,17,widths[i]*ratio,44)
+	return Rect2((screen.x-348)/2+left[i],69,widths[i],42)
+
+func praise_rect(actor) -> Rect2:
+	var x := (screen.x-346)*0.5
+	if wide:
+		x = 14
+	if actor.child:
+		x = screen.x-x-169
+	return Rect2(x,screen.y-62,169,48)
+
+func paint_tools() -> void:
+	var words := ["Vormachen","Regen" if scene.weather else "Sonne","Veranda"]
+	for i in 3:
+		var r := tool_rect(i)
+		var center := r.get_center()
+		box(r,21,PINE,GOLD,true)
+		if wide and screen.x < 690:
+			label(words[i],center+Vector2(0,5),14,CREAM,true,true)
+			continue
+		var p := r.position+Vector2(19,21)
+		if i == 1:
+			weather_icon(p,1-scene.weather)
+		else:
+			icon(6 if i == 0 else 8,p,23)
+		label(words[i],center+Vector2(14,5),14,CREAM,true,true)
+	if scene.frozen:
+		return
+	for actor in [scene.lio,scene.pip]:
+		if actor.praise_time <= 0:
+			continue
+		var r := praise_rect(actor)
+		box(r,23,CREAM,GOLD,true)
+		icon(5,r.position+Vector2(25,23),28)
+		label(actor.display_name+" loben",r.position+Vector2(94,28),16,PINE,true,true)
+		ui.draw_line(r.position+Vector2(41,37),r.position+Vector2(41+actor.praise_time*11,37),MOSS,3,true)
+
+func weather_icon(p: Vector2, kind: int) -> void:
+	if kind == Rituals.Kind.SUN:
+		ui.draw_circle(p,8,Color("ffce56"),true,-1,true)
+		for j in 8:
+			var v := Vector2.from_angle(PI*j/4)
+			ui.draw_line(p+10*v,p+14*v,GOLD,2.4,true)
+	else:
+		for j in 3:
+			var x := (j-1)*8
+			ui.draw_circle(p+Vector2(x,-3 if j != 1 else -6),6 if j != 1 else 8,Color("dfedf4"),true,-1,true)
+			ui.draw_line(p+Vector2(x,6),p+Vector2(x-2,11),Color("8dd6ef"),2.6,true)
+
+func open_tool(i: int) -> void:
+	timer = 0
+	match i:
+		0:
+			if scene.rituals.performer != null or scene.cuddling:
+				show_message("Gleich ist wieder Zeit zum Üben",6)
+				return
+			panel = Page.LESSON
+			pupil = scene.lio if scene.rituals.can_watch(scene.lio) else scene.pip
+			lesson = 0
+			clear_notes()
+		1:
+			scene.set_weather(1-scene.weather)
+			show_message("Die Sonne kommt raus" if scene.weather else "Es regnet!",7)
+			scene.save_game()
+		2:
+			panel = Page.HOME
+
+func clear_notes() -> void:
+	notes.clear()
+	delays.clear()
+
+# Reuse the same three rows of touch targets in both orientations.
+func panel_rect(row: int, col := 0) -> Rect2:
+	var pos := card_rect().position
+	if panel == Page.HOME:
+		if wide:
+			return Rect2(pos+Vector2(12+row*185,73),Vector2(179,216))
+		return Rect2(pos+Vector2(15,77+row*122),Vector2(324,114))
+	if wide:
+		if row == 2:
+			return Rect2(pos+Vector2(287+col*137,140),Vector2(129,100))
+		return Rect2(pos+Vector2(14+col*131,96+row*107),Vector2(124,76))
+	return Rect2(pos+Vector2(15+col*165,[87,171,323][row]),Vector2(159,[59,56,81][row]))
+
+func panel_input(p: Vector2) -> void:
+	if panel == Page.HOME:
+		for i in 3:
+			if panel_rect(i).has_point(p):
+				if i < 2:
+					scene.toggle_decor(i)
+				elif scene.can_hug():
+					open_profile(null)
+					scene.begin_hug()
+				return
+		return
+	for i in 2:
+		if panel_rect(0,i).has_point(p):
+			pupil = scene.lio if i == 0 else scene.pip
+			clear_notes()
+		elif panel_rect(1,i).has_point(p):
+			lesson = i
+			clear_notes()
+		elif panel_rect(2,i).has_point(p) and scene.rituals.can_watch(pupil):
+			demonstrate(i)
+			return
+
+func demonstrate(value: int) -> void:
+	var now := Time.get_ticks_msec()
+	if not notes.is_empty():
+		delays.append(snappedf(clampf((now-last_press)/1000.0,0.35,1.3),0.05))
+	last_press = now
+	notes.append(value)
+	scene.sounds.play_note(value)
+	if notes.size() == 3:
+		if scene.rituals.teach(pupil,lesson,notes,delays):
+			panel = Page.NONE
+		clear_notes()
+
+func paint_panel() -> void:
+	backdrop()
+	var pos := card_rect().position
+	if panel == Page.HOME:
+		label("Unsere Veranda",pos+Vector2(20,36),23,PINE,true)
+		icon(5,pos+Vector2(31,56),21)
+		label("%d gesammelt  ·  Herzen bleiben erhalten" % scene.total_hearts(),pos+Vector2(47,61),13,MOSS)
+		for i in 3:
+			paint_item(i)
+		return
+	label("Vormachen",pos+Vector2(20,37),24,PINE,true)
+	label("Wer schaut zu?",pos+Vector2(20,73),15,MOSS,true)
+	for i in 2:
+		var actor = scene.lio if i == 0 else scene.pip
+		var r := panel_rect(0,i)
+		box(r,17,Color("ffebbf") if pupil == actor else Color("f3ebd5"),GOLD if pupil == actor else Color.TRANSPARENT)
+		icon(i,r.get_center()-Vector2(34,0),46)
+		label(actor.display_name,r.get_center()+Vector2(19,5),17,PINE,true,true)
+		r = panel_rect(1,i)
+		box(r,17,MOSS if lesson == i else Color("ede3c7"))
+		label(Rituals.TITLES[i],r.get_center()+Vector2(0,5),15,CREAM if lesson == i else PINE,true,true)
+	var target := pos+(Vector2(420,72) if wide else Vector2(177,258))
+	var ready: bool = scene.rituals.can_watch(pupil)
+	var prompt := "Tippe drei Töne im Takt" if lesson == 0 else "Tippe drei Tanzschritte"
+	label(prompt if ready else pupil.display_name+" ist beschäftigt",target,16,PINE,true,true)
+	for i in 3:
+		var marker := target+Vector2((i-1)*81,34)
+		box(Rect2(marker-Vector2(37,17),Vector2(74,34)),16,Color("ffdf9a") if i < notes.size() else Color("eee3c5"))
+		var caption: String = Rituals.SIGNS[lesson][notes[i]] if i < notes.size() else str(i+1)
+		label(caption,marker+Vector2(0,5),14,PINE,true,true)
+	for i in 2:
+		var r := panel_rect(2,i)
+		box(r,20,[Color("27696b"),Color("98492b")][i] if ready else Color("867f70"),GOLD,true)
+		var center := r.get_center()
+		if lesson == 0:
+			var d := 50 if i == 0 else 36
+			ui.draw_texture_rect_region(scene.PROPS,Rect2(center-Vector2(d/2.0,d*0.4+9),Vector2(d,d*0.8)),Rect2(40,74,589,461))
+		else:
+			var sprite := gestures[i]
+			sprite.texture = pupil.atlas
+			sprite.material = pupil.material
+			sprite.position = center-Vector2(0,12)
+			sprite.show()
+		label(Rituals.SIGNS[lesson][i],center+Vector2(0,29),16,CREAM,true,true)
+	var hint := "Danach kannst du loben."
+	if pupil.skills.has(lesson):
+		hint = "Neue Folge ersetzt die alte."
+	label(hint if ready else "Wähle ein waches Moosflaum.",target+Vector2(0,197 if wide else 178),13,MOSS,false,true)
+
+func paint_item(i: int) -> void:
+	var r := panel_rect(i)
+	var item: String = ["Mooskissen","Eichellaterne","Kuscheln"][i]
+	var details: String = ["Schneller erholen","Warmes Licht","Nähe für beide"][i]
+	var enabled: bool = scene.can_hug() if i == 2 else scene.total_hearts() >= scene.COSTS[i]
+	var action := "Zusammen" if enabled else "Beschäftigt"
+	if i == 2 and not enabled:
+		details = "Nach der Pause"
+	if i < 2:
+		action = "Wegräumen" if scene.decor[i] else "Aufstellen"
+		if not enabled:
+			action = "Ab 1 Herz" if i == 0 else "Ab 3 Herzen"
+	box(r,18,Color("f4e8c9"))
+	var pos := r.position
+	var center := pos+(Vector2(89,49) if wide else Vector2(60,57))
+	var src: Rect2 = [Rect2(433,909,390,302),Rect2(836,836,418,418),Rect2(0,836,427,418)][i]
+	var dim := Vector2(104,80) if i == 0 else Vector2(90,90)
+	ui.draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(center-dim/2,dim),src)
+	var anchor := pos+(Vector2(89,116) if wide else Vector2(212,26))
+	label(item,anchor,16,PINE,true,true)
+	label(details,anchor+Vector2(0,21),13,MOSS,false,true)
+	var button := Rect2(anchor+Vector2(-74,31),Vector2(148,44))
+	box(button,18,MOSS if enabled else Color("e1d3b3"))
+	label(action,button.get_center()+Vector2(0,5),14,CREAM if enabled else PINE,true,true)
+
+func paint_album() -> void:
+	var pos := card_rect().position
+	var origin := pos+Vector2(20,108)
+	label(selected.traits(),origin,15,PINE,true)
+	label("Mag besonders",origin+Vector2(0,23),13,MOSS)
+	label(selected.favorite(),origin+Vector2(0,44),16,PINE,true)
+	label("%d Mal gekuschelt" % scene.hugs,origin+Vector2(0,71),14,MOSS)
+	if wide:
+		label("Erinnerungen",pos+Vector2(250,33),17,PINE,true)
+	for i in 2:
+		var r := Rect2(pos+(Vector2(240,55+121*i) if wide else Vector2(14,195+124*i)),Vector2(321,115))
+		box(r,18,Color("f1e7c9"))
+		var p := r.position+Vector2(15,25)
+		label(Rituals.TITLES[i],p,16,PINE,true)
+		var badge := p+Vector2(274,-5)
+		ui.draw_circle(badge,17,MOSS,true,-1,true)
+		weather_icon(badge,i)
+		if not selected.skills.has(i):
+			label("Noch nicht gelernt",p+Vector2(0,30),15,MOSS)
+			label("Zeig mir eine Folge mit „Vormachen“.",p+Vector2(0,58),13,MOSS)
+			continue
+		var skill: Dictionary = selected.skills[i]
+		var words: Array = []
+		for value in skill.notes:
+			words.append(Rituals.SIGNS[i][value])
+		label("  ·  ".join(words),p+Vector2(0,24),14,PINE,true)
+		var source := "Von dir" if skill.source == "Dir" else "Von "+str(skill.source)
+		label(source+(" abgeschaut" if skill.count == 0 else " gelernt"),p+Vector2(0,47),14,MOSS)
+		label("%d Mal geübt   ·   %d allein   ·   %d Lob" % [skill.count,skill.solo,skill.praise],p+Vector2(0,72),13,MOSS)

@@ -17,6 +17,16 @@ var basket := Vector2.ZERO
 var unit := 1.0
 var hit := 10.0
 var rain := 0.0
+var rituals := preload("res://rituals.gd").new()
+var weather := 1
+var next_weather := 19.0
+var next_save := 10.0
+var decor := [false,false]
+const COSTS := [1,3]
+var cuddling := false
+var hug_time := 0.0
+var hugs := 0
+var next_hug := 30.0
 var frozen := false
 var controls := Controls.new()
 var sounds := Sounds.new()
@@ -30,17 +40,90 @@ var save_path := "user://friendship.cfg"
 func total_hearts() -> int:
 	return lio.hearts + pip.hearts
 
+func save_game() -> void:
+	for animal in [lio,pip]:
+		animal.save_to(saved_game)
+	saved_game.set_value("home","decor",decor)
+	saved_game.set_value("home","hugs",hugs)
+	saved_game.set_value("home","sound",sounds.enabled)
+	saved_game.set_value("home","weather",weather)
+	if saved_game.save(save_path) != OK:
+		push_warning("Der Spielstand konnte nicht gespeichert werden.")
+	next_save = time + 10
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_APPLICATION_FOCUS_OUT] and is_node_ready():
+		save_game()
+
+func set_weather(value: int) -> void:
+	if value != weather:
+		weather = value
+		rituals.weather_event = value
+	next_weather = time + 22
+
+func toggle_decor(i: int) -> void:
+	if total_hearts() >= COSTS[i]:
+		decor[i] = not decor[i]
+		queue_redraw()
+		save_game()
+
+func hug_spot() -> Vector2:
+	return size * Vector2(0.5,0.835 if tall else 0.87)
+
+func can_hug() -> bool:
+	return rituals.performer == null and rituals.ready_to_try(lio) and rituals.ready_to_try(pip)
+
+func begin_hug() -> void:
+	if not can_hug():
+		return
+	cuddling = true
+	hug_time = 0.0
+	for animal in [lio,pip]:
+		animal.answer = -1
+		animal.expression = 9
+		animal.start(Lumi.Mood.WATCH,hug_spot()+Vector2(animal.side*animal.height*0.35,0),12.0)
+
+func update_hug(dt: float) -> void:
+	if not cuddling:
+		if time > next_hug and minf(pip.affection,lio.affection) < 0.36 and can_hug():
+			begin_hug()
+		return
+	if lio.moving or pip.moving:
+		return
+	lio.hide()
+	pip.hide()
+	hug_time += dt
+	if hug_time >= 3.8:
+		end_hug(true)
+
+func end_hug(completed: bool) -> void:
+	cuddling = false
+	next_hug = time + 46
+	for animal in [lio,pip]:
+		animal.show()
+		animal.expression = -1
+		animal.start(Lumi.Mood.WATCH,instrument(animal),1.6)
+		if completed:
+			animal.affection = minf(1,animal.affection+0.38)
+	if completed:
+		hugs += 1
+		controls.show_message("Lio und Pip kuscheln gern",5)
+		save_game()
+
 func remember(actor, need: int, fulfilled: bool) -> void:
+	save_game()
 	if fulfilled:
-		saved_game.set_value("friendship",actor.display_name,actor.hearts)
-		if saved_game.save(save_path) != OK:
-			push_warning("Freundschaft konnte nicht gespeichert werden.")
 		queue_redraw()
 	controls.feedback(actor,need,fulfilled)
 	sounds.play_note(1 if fulfilled else 0)
 
 func offer(need: int, animal) -> bool:
-	if frozen or not animal.offer(need,self):
+	if frozen or not animal.available(need):
+		return false
+	if cuddling:
+		end_hug(false)
+	rituals.interrupt(animal)
+	if not animal.offer(need,self):
 		return false
 	controls.open_profile(null)
 	controls.show_message(animal.display_name + [" bekommt eine Beere", " kuschelt sich ein", " jagt den Falter", " genießt die Nähe"][need],need + 2)
@@ -58,11 +141,16 @@ func _ready() -> void:
 	add_child(sounds)
 	if FileAccess.file_exists(save_path):
 		saved_game.load(save_path)
+		decor = saved_game.get_value("home","decor",decor)
+		hugs = saved_game.get_value("home","hugs",0)
+		weather = saved_game.get_value("home","weather",1)
+		sounds.enabled = saved_game.get_value("home","sound",false)
+	add_child(rituals)
 	lio.setup(false,pip)
 	pip.setup(true,lio)
 	for animal in [lio,pip]:
 		add_child(animal)
-		animal.hearts = maxi(0,int(saved_game.get_value("friendship",animal.display_name,0)))
+		animal.load_from(saved_game)
 		animal.cared.connect(remember)
 		animal.tap.connect(strike.bind(animal))
 		animal.greeting.connect(animal.partner.react)
@@ -94,6 +182,16 @@ func resize_stage() -> void:
 			animal.position = fit_actor(animal, animal.position * size / old)
 			animal.destination = fit_actor(animal, animal.destination * size / old)
 			animal.queue_redraw()
+			if cuddling:
+				animal.destination = hug_spot()+Vector2(animal.side*animal.height*0.35,0)
+				if not animal.moving:
+					animal.position = animal.destination
+				continue
+			if rituals.performer == animal:
+				animal.destination = instrument(animal)
+				if not animal.moving:
+					animal.position = animal.destination
+				continue
 			match animal.mood:
 				Lumi.Mood.DRUM: animal.destination = instrument(animal)
 				Lumi.Mood.SNACK: animal.destination = picnic(animal)
@@ -124,17 +222,22 @@ func instrument(animal) -> Vector2:
 func picnic(animal) -> Vector2:
 	return basket + Vector2(animal.side*(animal.height*0.44 + 75*unit),-11*unit)
 
-func strike(animal) -> void:
+func strike(animal, pitch := -1) -> void:
 	hit = 0.0
-	sounds.play_note(1 if animal.child else 0)
+	sounds.play_note(int(animal.child) if pitch < 0 else pitch)
 
 func _process(dt: float) -> void:
-	if frozen or controls.selected != null:
+	if frozen or controls.modal_open():
 		return
 	dt = minf(dt,0.1)
 	time += dt
 	hit += dt
-	rain = smoothstep(0.05,0.76,sin(time*0.148+2.35))
+	if time >= next_weather:
+		set_weather(1-weather)
+	rain = move_toward(rain,1.0-weather,dt*0.9)
+	if time >= next_save:
+		save_game()
+	rituals.tick(dt)
 	if time > next_call:
 		next_call = time + randf_range(11,21)
 		var caller := lio if randf() < 0.5 else pip
@@ -143,6 +246,7 @@ func _process(dt: float) -> void:
 	for animal in [lio,pip]:
 		animal.update_life(dt,self)
 		animal.z_index = 1 if animal.position.y < bowl.y + 2 else 3
+	update_hug(dt)
 	front.z_index = 2
 	queue_redraw()
 	front.queue_redraw()
@@ -173,6 +277,17 @@ func _draw() -> void:
 		var d := minf(0.17*size.x,123)
 		draw_texture_rect_region(Controls.ICONS,Rect2(pos-Vector2.ONE*d*0.5,Vector2.ONE*d),
 			Rect2(826,830,425,407))
+	if decor[1]:
+		var lantern := size*Vector2(0.76,0.33)
+		draw_line(Vector2(lantern.x,0),lantern,Color("684125"),4*unit)
+		draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(lantern-Vector2(74,5)*unit,Vector2(148,148)*unit),Rect2(836,836,418,418))
+		glow(lantern+Vector2(0,95)*unit,Vector2.ONE*unit*194,Color(1,0.72,0.17,0.58+0.08*sin(time*4)))
+	if decor[0]:
+		for animal in [lio,pip]:
+			var d: float = animal.height*1.1
+			var pos := home(animal)
+			shadow(pos,d,0.55)
+			draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(pos-Vector2(0.5,0.38)*d,Vector2(1,0.55)*d),Rect2(433,909,390,302))
 	for animal in [lio,pip]:
 		shadow(animal.position,animal.height*1.14,0.78-animal.lift/animal.height*2.0)
 	shadow(bowl,221*unit,0.84)
@@ -210,6 +325,9 @@ func draw_front() -> void:
 	var pulse := maxf(0.0,1.0-hit*3.0)
 	front.draw_texture_rect_region(PROPS,Rect2(bowl - Vector2(87,110)*unit,Vector2(174,118)*unit),
 		Rect2(40,74,589,461))
+	if cuddling and hug_time > 0:
+		var d := 356*unit
+		front.draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(hug_spot()-Vector2(0.5,0.94)*d,Vector2.ONE*d),Rect2(0,836,427,418))
 	if pulse > 0:
 		for i in 9:
 			var a := PI*(0.12+0.76*i/8.0)

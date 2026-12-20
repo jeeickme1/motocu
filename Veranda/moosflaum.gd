@@ -7,6 +7,7 @@ enum Need { FOOD, REST, PLAY, LOVE }
 const WISHES := ["Ich habe Hunger.", "Ich bin müde.", "Spielst du mit mir?", "Streichelst du mich?"]
 const ACTIONS := ["Füttern", "Ausruhen", "Spielen", "Streicheln"]
 enum Mood { WATCH, WAVE, SNACK, SLEEP, DRUM, CHASE, EXPLORE }
+const EXPRESSIONS = preload("res://art/rituals.png")
 const FUR = preload("res://fur.gdshader")
 const LIO = preload("res://art/lio.png")
 const PIP = preload("res://art/pip.png")
@@ -46,6 +47,40 @@ var reward_time := 0.0
 var last_reward := false
 var display_name: String
 var story: String
+var curiosity: float
+var playfulness: float
+var sociability: float
+var skills := {}
+var praise_time := 0.0
+var praise_kind := -1
+var look_time := 0.0
+var expression := -1
+var likes := [0,0,0,0]
+
+func favorite() -> String:
+	if likes.max() == 0:
+		return "Falter jagen" if child else "Trommeln"
+	return ["Erdbeeren", "Nickerchen", "Falter jagen", "Streicheln"][likes.find(likes.max())]
+
+func traits() -> String:
+	return "Verspielt und anhänglich" if child else "Neugierig und musikalisch"
+
+func save_to(data: ConfigFile) -> void:
+	data.set_value("friendship",display_name,hearts)
+	data.set_value(display_name,"needs",levels())
+	data.set_value(display_name,"skills",skills)
+	data.set_value(display_name,"likes",likes)
+
+func load_from(data: ConfigFile) -> void:
+	hearts = maxi(0,int(data.get_value("friendship",display_name,0)))
+	var values: Array = data.get_value(display_name,"needs",levels())
+	if values.size() == 4:
+		hunger = clampf(1-values[0],0,1)
+		energy = clampf(values[1],0,1)
+		joy = clampf(values[2],0,1)
+		affection = clampf(values[3],0,1)
+	likes = data.get_value(display_name,"likes",likes)
+	skills = data.get_value(display_name,"skills",{})
 
 # All meters read in the same direction. Full means satisfied.
 func levels() -> Array[float]:
@@ -87,6 +122,7 @@ func offer(need: int, scene) -> bool:
 
 func finish_care() -> void:
 	var done := care
+	likes[done] += 1
 	match done:
 		Need.FOOD: hunger = 0.0
 		Need.REST: energy = 1.0
@@ -103,10 +139,14 @@ func finish_care() -> void:
 
 func setup(is_child: bool, other) -> void:
 	child = is_child
+	curiosity = 0.65 if child else 0.93
+	playfulness = 0.94 if child else 0.45
+	sociability = 0.86 if child else 0.54
 	partner = other
 	side = 1.0 if child else -1.0
 	facing = -side
 	atlas = PIP if child else LIO
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var mat := ShaderMaterial.new()
 	mat.shader = FUR
 	mat.set_shader_parameter("cutoff", 0.12 if child else 0.54)
@@ -140,20 +180,22 @@ func choose(scene) -> void:
 		start(Mood.SLEEP, home, randf_range(7.5, 12.0))
 	elif hunger > 0.93 and partner.mood != Mood.SNACK:
 		start(Mood.SNACK, scene.picnic(self), randf_range(4.0, 6.0))
-	elif affection < 0.14:
+	elif affection < 0.08 + 0.08*sociability:
 		start(Mood.WAVE, scene.instrument(self), 2.5)
 	elif joy < 0.16:
 		start(Mood.CHASE, scene.garden(self), 3.5)
+	elif scene.rituals.performer != null:
+		start(Mood.WATCH,position,1.8)
 	elif invited:
 		invited = false
 		start(Mood.DRUM, scene.instrument(self), 3.2)
-	elif mood == Mood.WATCH and scene.time < 4.0:
+	elif mood == Mood.WATCH and scene.time < 4.0 and skills.is_empty():
 		start(Mood.WAVE if child else Mood.DRUM, scene.instrument(self), 3.4)
-	elif mood != Mood.CHASE and randf() < (0.42 if child else 0.2):
+	elif mood != Mood.CHASE and randf() < playfulness*0.45 + minf(likes[Need.PLAY]*0.02,0.15):
 		start(Mood.CHASE, scene.garden(self), randf_range(2.4,4.0))
-	elif mood != Mood.DRUM and randf() < 0.45:
+	elif mood != Mood.DRUM and randf() < curiosity*0.54:
 		start(Mood.DRUM, scene.instrument(self), 3.5)
-	elif mood != Mood.WAVE and randf() < 0.46:
+	elif mood != Mood.WAVE and randf() < 0.18 + sociability*0.4:
 		start(Mood.WAVE, scene.instrument(self), 2.2)
 	elif mood == Mood.EXPLORE:
 		start(Mood.WATCH, position, randf_range(1.7,3.8))
@@ -161,10 +203,11 @@ func choose(scene) -> void:
 		start(Mood.EXPLORE, home.lerp(scene.instrument(self), randf_range(0.0,0.65)), 2.4)
 
 func react() -> void:
-	if care == -1 and not moving and mood in [Mood.WATCH,Mood.EXPLORE,Mood.CHASE]:
+	if expression < 0 and care == -1 and not moving and mood in [Mood.WATCH,Mood.EXPLORE,Mood.CHASE]:
 		answer = randf_range(0.32,0.66)
 
 func update_life(dt: float, scene) -> void:
+	look_time = maxf(0,look_time-dt)
 	since_hit += dt
 	next_blink -= dt
 	if next_blink < -0.17:
@@ -173,7 +216,7 @@ func update_life(dt: float, scene) -> void:
 	hunger = minf(1, hunger + dt * (0.016 if child else 0.012))
 	energy = maxf(0, energy - dt * (0.018 if moving else 0.011))
 	joy = maxf(0, joy - dt * (0.023 if child else 0.018))
-	affection = maxf(0, affection - dt * 0.012)
+	affection = maxf(0, affection - dt * (0.006+0.009*sociability))
 	if answer > 0:
 		answer -= dt
 		if answer <= 0 and not moving and mood in [Mood.WATCH,Mood.EXPLORE,Mood.CHASE]:
@@ -198,7 +241,7 @@ func update_life(dt: float, scene) -> void:
 		match mood:
 			Mood.SLEEP:
 				frame = 8
-				energy = minf(1, energy + dt * (0.18 if care >= 0 else 0.12))
+				energy = minf(1, energy + dt * (0.18 if care >= 0 else 0.12) * (1.3 if scene.decor[0] else 1.0))
 			Mood.SNACK:
 				frame = 7
 				hunger = maxf(0, hunger - dt * 0.27)
@@ -231,10 +274,31 @@ func update_life(dt: float, scene) -> void:
 				if age < 1.45:
 					frame = 6
 		if care == Need.LOVE:
-			frame = 1
+			frame = 9 if age < 0.4 else 1
 			affection = minf(1,affection+dt*0.45)
 			lift = height * 0.024 * pow(sin(age*4),2)
-		if remaining <= 0:
+		if frame == 0 and mood == Mood.WATCH and age < 0.9:
+			frame = 9
+		if frame == 8 and age < 1.15:
+			frame = 10
+		if mood == Mood.WATCH and care == -1 and look_time > 0:
+			frame = 9
+		if expression >= 0:
+			frame = expression
+		if scene.rituals.performer == self:
+			var song = scene.rituals
+			if song.beat > 0 and song.note_age < 0.38:
+				if song.kind == 0:
+					frame = 6
+					since_hit = song.note_age
+				elif song.last_note == 0:
+					frame = 4
+					lift = sin(PI*song.note_age/0.38)*height*0.19
+				else:
+					frame = 2
+			else:
+				frame = 11 if song.beat == 0 else 0
+		if remaining <= 0 and expression < 0:
 			if care >= 0:
 				finish_care()
 			else:
@@ -243,6 +307,12 @@ func update_life(dt: float, scene) -> void:
 
 func _draw() -> void:
 	var id := int(child)
+	if frame >= 9:
+		var cell := Rect2((frame-9)*418,418*id,418,407)
+		var k := height/395
+		draw_set_transform(Vector2(0,-lift),0.018*sin(age*4)*facing,Vector2(facing,1))
+		draw_texture_rect_region(EXPRESSIONS,Rect2(Vector2(-209,-401)*k,cell.size*k),cell)
+		return
 	var edges: Array = BOUNDS[id]
 	var col := frame % 3
 	var top := 418 * (frame / 3)
@@ -254,7 +324,7 @@ func _draw() -> void:
 		pivot.x = src.size.x / 2.0
 	var breathing := 0.012 * sin(age * (2.8 if frame == 8 else 4.0))
 	var lean := 0.0 if moving else breathing
-	if frame == 6 and mood == Mood.DRUM:
+	if frame == 6 and (mood == Mood.DRUM or expression >= 0):
 		lean += -0.10 + 0.13 * exp(-since_hit * 10)
 	if frame == 2:
 		lean += sin(age*8.0) * 0.034

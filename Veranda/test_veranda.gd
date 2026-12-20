@@ -35,7 +35,9 @@ func test() -> void:
 			quit(1)
 			return
 	scene.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	test_care()
+	test_learning()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -91,12 +93,19 @@ func test_care() -> void:
 	check(scene.offer(Lumi.Need.LOVE,lio), "Optional care")
 	advance(scene,3)
 	check(lio.affection > 0.95 and scene.total_hearts() == 4, "No bonus for unrelated action")
+	scene.save_game()
+	var saved_levels: Array = lio.levels()
 	scene.free()
 
 	var restored := Scene.instantiate()
 	restored.save_path = save_path
 	root.add_child(restored)
 	check(restored.lio.hearts == 3 and restored.pip.hearts == 1, "Friendship survives restart")
+	for i in 4:
+		check(is_equal_approx(restored.lio.levels()[i],saved_levels[i]), "Restore needs")
+	restored.lio.hunger = 0.9
+	restored.pip.hunger = 0.1
+	restored.pip.joy = 0.3
 	ui = restored.controls
 	ui.click(restored.to_global(restored.basket-Vector2(0,63)*restored.unit)/ui.factor)
 	check(restored.lio.care == Lumi.Need.FOOD, "Basket targets hungriest")
@@ -107,3 +116,66 @@ func test_care() -> void:
 	check(restored.pip.care == Lumi.Need.PLAY, "Butterfly invites eligible creature")
 	restored.free()
 	print("Care tests passed" if not failed else "Care tests failed")
+
+func test_learning() -> void:
+	var old := ConfigFile.new()
+	old.set_value("friendship","Lio",2)
+	old.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var ui = scene.controls
+	var teacher = scene.rituals
+	var lio = scene.lio
+	var pip = scene.pip
+	check(scene.total_hearts() == 2 and lio.skills.is_empty(), "Import 0.2.0 hearts")
+	ui.click(ui.tool_rect(2).get_center())
+	for i in 2:
+		ui.click(ui.panel_rect(i).get_center())
+	check(scene.decor == [true,false], "Unlock cushions only")
+	ui.open_profile(null)
+	ui.click(ui.tool_rect(0).get_center())
+	advance(scene,2)
+	check(scene.time == 0, "Lesson pauses world")
+	for value in [1,0,1]:
+		ui.click(ui.panel_rect(2,value).get_center())
+	check(scene.weather == 0 and teacher.performer == lio and teacher.witness == pip, "Lesson starts")
+	check(not teacher.praise(lio) and pip.skills.is_empty(), "No premature credit")
+	advance(scene,4)
+	check(lio.skills[0].count == 1 and lio.skills[0].notes == [1,0,1], "Play demonstrated rhythm")
+	check(pip.skills[0].source == "Lio" and pip.skills[0].count == 0, "Observe before trying")
+	ui.click(ui.praise_rect(lio).get_center())
+	check(not teacher.praise(lio) and lio.skills[0].praise == 1, "One praise per performance")
+	advance(scene,6)
+	check(pip.skills[0].count == 1 and pip.praise_time > 0, "Pip imitates Lio")
+	# Skip ordinary activities while checking the second lesson and interrupted observation.
+	pip.start(Lumi.Mood.WATCH,pip.position,3.0)
+	lio.start(Lumi.Mood.WATCH,lio.position,3.0)
+	check(teacher.teach(pip,1,[0,1,1],[0.65,0.4]), "Teach dance")
+	check(scene.offer(Lumi.Need.LOVE,lio), "Interrupt observer")
+	advance(scene,5)
+	check(not lio.skills.has(1) and pip.skills[1].count == 1, "Partial observation cannot teach")
+	lio.hearts = 3
+	scene.toggle_decor(1)
+	scene.begin_hug()
+	advance(scene,2)
+	check(scene.cuddling and not lio.visible, "Shared embrace")
+	advance(scene,5)
+	check(scene.hugs == 1 and lio.visible and pip.visible, "End embrace")
+	scene.save_game()
+	scene.free()
+	var restored := Scene.instantiate()
+	restored.save_path = save_path
+	root.add_child(restored)
+	check(restored.hugs == 1 and restored.decor == [true,true], "Remember furniture and relationship")
+	check(restored.lio.skills[0].praise == 1 and restored.pip.skills[1].delays == [0.65,0.4], "Remember rhythm, tempo and praise")
+	check(restored.pip.skills[0].source == "Lio", "Remember teacher")
+	restored.lio.hunger = 0.2
+	restored.lio.energy = 0.9
+	restored.pip.start(Lumi.Mood.SLEEP,restored.pip.position,9)
+	seed(143)
+	restored.set_weather(0)
+	advance(restored,5)
+	check(restored.lio.skills[0].solo == 1, "Rain prompts autonomous recall")
+	restored.free()
+	print("Learning tests passed" if not failed else "Learning tests failed")
