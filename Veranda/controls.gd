@@ -11,7 +11,9 @@ const NEEDS := ["Sättigung", "Energie", "Spielspaß", "Nähe", "Fitness"]
 const Family = preload("res://family.gd")
 var focus := 2
 const Rituals = preload("res://rituals.gd")
-enum Page { NONE, LESSON, HOME, PLACES, FAMILY, ALBUM }
+enum Page { NONE, LESSON, HOME, PLACES, FAMILY, ALBUM, DAILY }
+const H = preload("res://household.gd")
+var daily := preload("res://daily_panel.gd").new()
 var panel := Page.NONE
 var pupil
 var lesson := 0
@@ -50,7 +52,7 @@ func _ready() -> void:
 		gestures.append(gesture)
 	ui.draw.connect(paint)
 	if not scene.family.invited:
-		show_message("Über den Ortsnamen zu Familie",6,6.0)
+		show_message("Alltag · Baue dein erstes Hochbeet",6,6.0)
 	elif scene.family.growing():
 		show_message("Die Samenkapsel wartet in der Stube",7,5.0)
 	else:
@@ -115,14 +117,14 @@ func row_rect(i: int) -> Rect2:
 
 func head(actor) -> Vector2:
 	var p: Vector2 = actor.global_position
-	p.y -= actor.height * scene.scale.y * (0.67 if actor.frame == 8 else 1.0)
+	p.y -= actor.height * actor.scale.y * scene.scale.y * (0.67 if actor.frame == 8 else 1.0)
 	return p/factor
 
 func thought(actor) -> Vector2:
 	var p := head(actor) + Vector2(0,-29+sin(scene.time*2.7+actor.side)*3)
 	if scene.rituals.performer == actor or scene.rituals.witness == actor:
 		p.x = clampf(p.x,44,screen.x-44)
-	return Vector2(clampf(p.x,30,screen.x-30),maxf(91,p.y))
+	return Vector2(clampf(p.x,30,screen.x-30),maxf(136 if wide else 184,p.y))
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -150,6 +152,12 @@ func click(p: Vector2) -> void:
 		if not card.has_point(p) or p.distance_to(card.position+Vector2(card.size.x-28,28)) < 25:
 			open_profile(null)
 			return
+		if panel == Page.DAILY:
+			daily.click(p)
+			return
+		if panel == Page.ALBUM and knowledge_button().has_point(p):
+			daily.open(self,4,selected)
+			return
 		if panel in [Page.LESSON,Page.HOME,Page.PLACES,Page.FAMILY]:
 			panel_input(p)
 			return
@@ -173,6 +181,10 @@ func click(p: Vector2) -> void:
 		scene.frozen = false
 		return
 	for animal in scene.here():
+		if wants_cleaning(animal) and p.distance_to(thought(animal)) < 28:
+			daily.open(self,2,animal)
+			daily.select_mess()
+			return
 		if animal.praise_time > 0 and praise_rect(animal).has_point(p):
 			scene.rituals.praise(animal)
 			return
@@ -180,6 +192,16 @@ func click(p: Vector2) -> void:
 		if tool_rect(i).has_point(p):
 			open_tool(i)
 			return
+	if back_button().has_point(p):
+		scene.visit(scene.previous)
+		return
+	if daily_button().has_point(p):
+		daily.open(self,1 if scene.room == 1 else (0 if scene.room == 0 else 2))
+		if daily.tab == 2: daily.select_mess()
+		return
+	if scene.room == 3 and garden_button().has_point(p):
+		show_message(scene.house.start(3,H.GATHER,0),7)
+		return
 	if scene.room == 2 and garden_button().has_point(p):
 		scene.tend()
 		return
@@ -209,15 +231,34 @@ func click(p: Vector2) -> void:
 				animal.invited = true
 		show_message("Ein Takt für die beiden", 6)
 		return
-	for actor in scene.here():
-		var h: float = actor.height
+	var local: Array = scene.here()
+	local.sort_custom(func(a,b): return a.z_index > b.z_index)
+	for actor in local:
+		var h: float = actor.height*actor.scale.x
 		if Rect2(actor.position-Vector2(h*0.53,h+actor.lift),Vector2(h*1.06,h*1.08+actor.lift)).has_point(world):
 			open_profile(actor)
 			return
+	for i in 2:
+		var at: Vector2 = scene.station(scene.room,H.SOW,i)-Vector2(0,82)*scene.unit
+		if at.distance_to(world) < 109*scene.unit:
+			if scene.room == 0:
+				daily.open(self,0)
+				daily.bed = i
+				return
+			if scene.room == 1:
+				daily.open(self,1)
+				return
+			if scene.room == 3:
+				show_message(scene.house.start(3,H.GATHER,0),7)
+				return
+	if scene.house.dirt[scene.room] and world.distance_to(scene.station(scene.room,H.CLEAN_UP,0)-Vector2(0,50)*scene.unit) < reach:
+		daily.open(self,2)
+		daily.select_mess()
+		return
 	if world.distance_to(scene.butterfly) < maxf(30*factor/scene.scale.x,40):
 		quick_action(Lumi.Need.PLAY)
 		return
-	show_message("Tippe auf Lio oder Pip",7)
+	show_message("Tippe auf Orte oder ein Porträt",7)
 
 func quick_action(need: int) -> void:
 	var best = null
@@ -259,6 +300,9 @@ func paint() -> void:
 	for gesture in gestures:
 		if gesture.visible:
 			gesture.hide()
+	if panel == Page.DAILY:
+		daily.paint()
+		return
 	if panel in [Page.LESSON,Page.HOME,Page.PLACES,Page.FAMILY]:
 		paint_panel()
 		return
@@ -279,6 +323,11 @@ func paint() -> void:
 			label(str(mini(999,actor.hearts)), pos+Vector2(65,38),12,PINE,true)
 		if actor.room == scene.room:
 			paint_thought(actor)
+	if scene.room == 3:
+		var gather := garden_button()
+		box(gather,17,CREAM,GOLD,true)
+		item(10,gather.position+Vector2(19,19),32)
+		label("Sammeln" if scene.house.forage <= 0 else "%d s" % ceili(scene.house.forage),gather.position+Vector2(67,24),13,PINE,true,true)
 	if scene.room == 2:
 		var g := garden_button()
 		box(g,17,CREAM,GOLD,true)
@@ -291,8 +340,13 @@ func paint() -> void:
 	paint_tools()
 	if scene.frozen:
 		banner("Pause  ·  Tippen zum Fortsetzen",7)
+	elif scene.house.jobs.has(scene.room) and (wide or not has_feedback()):
+		banner(scene.house.progress(scene.room),7)
 	elif timer > 0 and (wide or not has_feedback()):
 		banner(message,message_icon)
+
+func wants_cleaning(actor) -> bool:
+	return scene.house.dirt[scene.room] != 0 and fmod(scene.time,8.0) < 2.5 and actor.care < 0 and actor.expression < 0 and actor.mood not in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP]
 
 func paint_thought(actor) -> void:
 	if actor in scene.pair:
@@ -302,6 +356,11 @@ func paint_thought(actor) -> void:
 	var need: int = actor.wish()
 	var p := thought(actor)
 	var song = scene.rituals
+	if scene.house.busy(actor):
+		var job: Dictionary = scene.house.jobs[actor.room]
+		box(Rect2(p-Vector2(36,16),Vector2(72,32)),15,CREAM,GOLD,true)
+		label("Hilft" if job.worker == actor else "Schaut",p+Vector2(0,5),13,PINE,true,true)
+		return
 	if actor.mood == Lumi.Mood.TRAIN and not actor.moving:
 		box(Rect2(p-Vector2(38,17),Vector2(76,34)),16,CREAM,GOLD,true)
 		icon(6,p-Vector2(21,0),24)
@@ -324,6 +383,9 @@ func paint_thought(actor) -> void:
 		for i in 3:
 			var u := fposmod(t+i/3.0,1.0)
 			icon(5,p+Vector2(23*sin(i*3+u*5),27-u*51),16+10*u,sin(PI*u))
+	elif wants_cleaning(actor):
+		box(Rect2(p-Vector2(24,24),Vector2(48,48)),24,CREAM,GOLD,true)
+		item(3,p,37)
 	elif need >= 0:
 		box(Rect2(p-Vector2(24,24),Vector2(48,48)),24,CREAM,GOLD,true)
 		ui.draw_circle(p+Vector2(9,24),5,CREAM,true,-1,true)
@@ -398,7 +460,7 @@ func paint_profile() -> void:
 		words = "Lauscht aufmerksam"
 	elif selected == scene.rituals.performer:
 		words = "Übt das Regenlied" if scene.rituals.kind == 0 else "Übt den Sonnentanz"
-	if selected.care >= 0:
+	if selected.care >= 0 or scene.house.busy(selected):
 		words = "Schließen zum Fortsetzen"
 	var y := 192 if wide else 140
 	var width := 207 if wide else 318
@@ -434,7 +496,7 @@ func paint_profile() -> void:
 		if not enabled:
 			action = "Gleich" if selected.care >= 0 or selected.mood == Lumi.Mood.TRAIN else "Versorgt"
 			if i == Lumi.Need.SPORT and not selected.fit_to_train():
-				action = "Pause" if selected.mood != Lumi.Mood.TRAIN else "Trainiert"
+				action = "Später" if selected.mood != Lumi.Mood.TRAIN else "Trainiert"
 			if i == selected.care or (i == Lumi.Need.FOOD and selected.mood == Lumi.Mood.SNACK) or (i == Lumi.Need.REST and selected.mood == Lumi.Mood.SLEEP):
 				action = "Läuft …"
 		var btn := Rect2(p+Vector2(r.size.x-117,4),Vector2(109,40))
@@ -460,12 +522,38 @@ func praise_rect(actor) -> Rect2:
 		x = screen.x-x-169
 	return Rect2(x,screen.y-62,169,48)
 
+func knowledge_button() -> Rect2:
+	return Rect2(card_rect().position+(Vector2(16,202) if wide else Vector2(206,116)),Vector2(128,40))
+
+func back_button() -> Rect2:
+	return Rect2(14 if wide else (screen.x-348)/2,69 if wide else 118,45,40)
+
+func daily_button() -> Rect2:
+	return Rect2(screen.x-155 if wide else (screen.x+66)/2,69 if wide else 118,141,40)
+
+func item(index: int, center: Vector2, width: float) -> void:
+	ui.draw_texture_rect_region(H.ART,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),H.cell(index))
+
 func paint_tools() -> void:
-	var words := ["Vormachen","Regen" if scene.weather else "Sonne",scene.PLACES[scene.room] if scene.room != 1 else "Stube"]
+	var back := back_button()
+	box(back,19,CREAM,GOLD,true)
+	var at := back.get_center()
+	ui.draw_polyline([at+Vector2(1,-8),at+Vector2(-8,0),at+Vector2(1,8)],MOSS,3,true)
+	ui.draw_line(at-Vector2(8,0),at+Vector2(10,0),MOSS,3,true)
+	var daily_rect := daily_button()
+	box(daily_rect,19,CREAM,GOLD,true)
+	item(3 if scene.house.dirt[scene.room] else (2 if scene.room == 1 else 0),daily_rect.position+Vector2(21,19),34)
+	label("Alltag",daily_rect.position+Vector2(42,25),15,PINE,true)
+	label("%d %%" % scene.house.cleanliness(scene.room),daily_rect.position+Vector2(110,25),12,MOSS,true,true)
+	var words := ["Vormachen","Regen" if scene.weather else "Sonne","Orte"]
 	for i in 3:
 		var r := tool_rect(i)
 		var center := r.get_center()
 		box(r,21,PINE,GOLD,true)
+		if i == 2:
+			label("Orte",center+Vector2(0,-2),14,CREAM,true,true)
+			label(scene.PLACES[scene.room],center+Vector2(0,13),11,GOLD,true,true)
+			continue
 		if wide and screen.x < 690:
 			label(words[i],center+Vector2(0,5),14,CREAM,true,true)
 			continue
@@ -535,7 +623,10 @@ func clear_notes() -> void:
 # Reuse the same three rows of touch targets in both orientations.
 func panel_rect(row: int, col := 0) -> Rect2:
 	var pos := card_rect().position
-	if panel in [Page.HOME,Page.PLACES]:
+	if panel == Page.PLACES:
+		if wide: return Rect2(pos+Vector2(14+row*137,82),Vector2(132,207))
+		return Rect2(pos+Vector2(14+(row%2)*166,82+(row/2)*183),Vector2(159,175))
+	if panel == Page.HOME:
 		if wide:
 			return Rect2(pos+Vector2(12+row*185,73),Vector2(179,216))
 		return Rect2(pos+Vector2(15,77+row*122),Vector2(324,114))
@@ -566,7 +657,7 @@ func panel_input(p: Vector2) -> void:
 		if expand_button().has_point(p):
 			scene.expand_garden()
 			return
-		for i in 3:
+		for i in scene.PLACES.size():
 			if panel_rect(i).has_point(p):
 				scene.visit(i)
 				open_profile(null)
@@ -703,6 +794,9 @@ func paint_item(i: int) -> void:
 	label(action,button.get_center()+Vector2(0,5),14,CREAM if enabled else PINE,true,true)
 
 func paint_album() -> void:
+	var knowledge := knowledge_button()
+	box(knowledge,15,MOSS)
+	label("Fertigkeiten",knowledge.get_center()+Vector2(0,5),14,CREAM,true,true)
 	var pos := card_rect().position
 	var origin := pos+Vector2(20,108)
 	label(selected.traits(),origin,15,PINE,true)
@@ -754,23 +848,25 @@ func paint_places() -> void:
 	var ready: bool = scene.berries >= 2 and not scene.expanded
 	box(expand,14,MOSS if ready else Color("f1e7c9"))
 	label("Schnelles Beet gebaut" if scene.expanded else "Beet ausbauen · 2 Beeren",expand.get_center()+Vector2(0,5),13,CREAM if ready else PINE,true,true)
-	for i in 3:
+	for i in scene.PLACES.size():
 		var r := panel_rect(i)
 		box(r,18,Color("f4e8c9"),GOLD if scene.room == i else Color.TRANSPARENT)
 		var names := []
 		for who in scene.occupants(i):
 			names.append(who.display_name)
-		var center := r.position+(Vector2(89,52) if wide else Vector2(70,57))
+		var center := Vector2(r.get_center().x,r.position.y+(58 if wide else 45))
 		var src := Rect2(0,1+627*maxi(0,i-1),1254,625)
-		if i == 0:
-			src = Rect2(Vector2.ZERO,scene.LANDSCAPE.get_size())
-		var dim := Vector2(151,76) if wide else Vector2(112,77)
-		ui.draw_texture_rect_region(scene.LANDSCAPE if i == 0 else scene.ROOMS,Rect2(center-dim/2,dim),src)
-		var title := r.position+(Vector2(89,117) if wide else Vector2(222,28))
-		label(scene.PLACES[i],title,17,PINE,true,true)
-		label(" · ".join(names) if names else "Gerade leer",title+Vector2(0,21),14,MOSS,false,true)
-		box(Rect2(title+Vector2(-73,33),Vector2(146,41)),18,MOSS)
-		label("Hier bleiben" if scene.room == i else "Besuchen",title+Vector2(0,59),14,CREAM,true,true)
+		var art: Texture2D = scene.ROOMS
+		if i in [0,3]:
+			art = scene.LANDSCAPE if i == 0 else scene.GLADE
+			src = Rect2(Vector2.ZERO,art.get_size())
+		var dim := Vector2(r.size.x-16,76)
+		ui.draw_texture_rect_region(art,Rect2(center-dim/2,dim),src)
+		var title := center+Vector2(0,58)
+		label(scene.PLACES[i],title,16,PINE,true,true)
+		label(" · ".join(names) if names else "Gerade leer",title+Vector2(0,19),13,MOSS,false,true)
+		box(Rect2(title+Vector2(-56,27),Vector2(112,38)),16,MOSS)
+		label("Hier bleiben" if scene.room == i else "Besuchen",title+Vector2(0,51),13,CREAM,true,true)
 
 func has_feedback(side := 0) -> bool:
 	for actor in scene.here():

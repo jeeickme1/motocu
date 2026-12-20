@@ -24,7 +24,7 @@ func _ready() -> void:
 	scene = get_parent()
 
 func can_watch(actor) -> bool:
-	return actor.care < 0 and actor.mood not in [actor.Mood.SLEEP,actor.Mood.SNACK,actor.Mood.TRAIN] and not scene.cuddling
+	return not scene.house.busy(actor) and actor.care < 0 and actor.mood not in [actor.Mood.SLEEP,actor.Mood.SNACK,actor.Mood.TRAIN] and not scene.cuddling
 
 func ready_to_try(actor) -> bool:
 	return can_watch(actor) and actor.hunger < 0.93 and actor.energy > 0.16
@@ -35,6 +35,8 @@ func teach(actor, lesson: int, notes: Array, delays: Array) -> bool:
 	var old: Dictionary = actor.skills.get(lesson,{})
 	if old.get("notes",[]) != notes:
 		actor.skills[lesson] = memory(notes,delays,"Dir")
+		actor.practice_log.erase(lesson)
+		actor.learn(lesson,"Dir",0.65)
 	else:
 		old.delays = delays.duplicate()
 	actor.praise_time = 0
@@ -51,15 +53,15 @@ func memory(notes: Array, delays: Array, source: String) -> Dictionary:
 	return {"notes":notes.duplicate(), "delays":delays.duplicate(), "source":source,
 		"count":0, "praise":0, "solo":0}
 
-func error_chance(actor, skill: Dictionary) -> float:
+func error_chance(actor, lesson: int) -> float:
 	var base: float = [0.12,0.42,0.72][difficulty]
 	var fatigue: float = maxf(0,0.55-actor.energy)*0.45
-	return clampf((base + fatigue)/(1.0+0.38*skill.count+0.25*skill.praise),0.015,0.9)
+	return clampf((base + fatigue)/(1.0+0.38*maxf(0,actor.practice(lesson)-0.65)),0.015,0.9)
 
 func begin(actor, lesson: int, spontaneous: bool) -> void:
 	performer = actor
 	var skill: Dictionary = actor.skills[lesson]
-	slip = randi_range(0,skill.notes.size()-1) if randf() < error_chance(actor,skill) else -1
+	slip = randi_range(0,skill.notes.size()-1) if randf() < error_chance(actor,lesson) else -1
 	kind = lesson
 	solo = spontaneous
 	beat = 0
@@ -101,6 +103,7 @@ func finish() -> void:
 	var actor = performer
 	var skill: Dictionary = actor.skills[kind]
 	skill.count += 1
+	actor.learn(kind,skill.source,1.0)
 	skill.last_slip = slip
 	if slip >= 0:
 		skill.errors = skill.get("errors",0) + 1
@@ -113,6 +116,7 @@ func finish() -> void:
 	if witness != null:
 		# A missed beat never silently becomes another creature's ritual.
 		if slip < 0:
+			witness.learn(kind,actor.display_name,0.65)
 			witness.skills[kind] = memory(skill.notes,skill.delays,actor.display_name)
 			if actor.room == scene.room:
 				scene.controls.show_message(witness.display_name + " hat zugeschaut",int(witness.child),2.5)
@@ -136,6 +140,7 @@ func praise(actor) -> bool:
 		return true
 	actor.praise_time = 0
 	actor.skills[actor.praise_kind].praise += 1
+	actor.learn(actor.praise_kind,"Dir",0.65)
 	actor.reward_time = 1.6
 	actor.last_reward = true
 	actor.look_time = 1.6
@@ -191,8 +196,7 @@ func tick(dt: float) -> void:
 	for actor in order:
 		if not ready_to_try(actor) or not actor.skills.has(weather_event):
 			continue
-		var skill: Dictionary = actor.skills[weather_event]
-		var probability: float = minf(0.98,0.44 + actor.curiosity*0.25 + skill.praise*0.17)
+		var probability: float = minf(0.98,0.22 + actor.curiosity*0.25 + actor.practice(weather_event)*0.16)
 		if randf() < probability:
 			begin(actor,weather_event,true)
 			break

@@ -31,7 +31,7 @@ func add_resident(animal, load_saved: bool) -> void:
 	animal.tap.connect(strike.bind(animal))
 	animal.greeting.connect(greet.bind(animal))
 	if occupants(animal.room).size() >= 2:
-		for place in 3:
+		for place in PLACES.size():
 			if occupants(place).size() < 2:
 				animal.room = place
 				break
@@ -86,7 +86,13 @@ func grow_family() -> void:
 			controls.show_message("Pflege Lio oder Miri zum Wachsen",7)
 
 const ROOMS := preload("res://art/rooms.png")
-const PLACES := ["Veranda","Baumstube","Garten"]
+const PLACES := ["Veranda","Baumstube","Garten","Lichtung"]
+const GLADE = preload("res://art/glade.png")
+const Household = preload("res://household.gd")
+var house := Household.new()
+var previous := 1
+var furniture := Node2D.new()
+var fruit := Node2D.new()
 var room := 0
 var berries := 0
 var growth := 1.0
@@ -137,8 +143,12 @@ func refresh_rooms() -> void:
 				animal.partner = other
 	queue_redraw()
 	front.queue_redraw()
+	furniture.queue_redraw()
+	fruit.queue_redraw()
 
 func visit(place: int) -> void:
+	if room != place:
+		previous = room
 	room = place
 	hit = 10
 	refresh_rooms()
@@ -156,12 +166,14 @@ func companion(actor):
 	return best
 
 func travel(actor) -> void:
-	if time < actor.next_trip or actor.care >= 0 or actor.expression >= 0 or actor.moving or actor.praise_time > 0:
+	if not actor.pending.is_empty() or time < actor.next_trip or actor.care >= 0 or actor.expression >= 0 or actor.moving or actor.praise_time > 0:
 		return
 	if actor.mood in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP,Lumi.Mood.SNACK]:
 		return
 	actor.next_trip = time + randf_range(32,55)
 	var target := 2 if actor.fitness < 0.6 or actor.hunger > 0.6 else 0
+	if actor.room == 0 and actor.energy > 0.55 and actor.hunger < 0.55:
+		target = 3
 	if actor.energy < 0.45:
 		target = 1
 	elif actor.affection < 0.38:
@@ -170,20 +182,30 @@ func travel(actor) -> void:
 			return
 		target = friend.room
 	if not can_enter(actor,target):
-		target = (actor.room+1)%3
-		if not can_enter(actor,target):
-			target = (actor.room+2)%3
+		for offset in range(1,PLACES.size()):
+			target = (actor.room+offset)%PLACES.size()
+			if can_enter(actor,target): break
 	if not can_enter(actor,target):
 		return
+	arrive(actor,target)
+
+func call_for_help() -> String:
+	for actor in residents:
+		if can_enter(actor,room) and house.free_to_help(actor) and actor.energy > 0.32 and actor.hunger < 0.8 and actor.pending.is_empty() and actor.refusal <= 0:
+			actor.next_trip = time+35
+			arrive(actor,room)
+			return actor.display_name+" kommt zum Zuschauen"
+	return "Gerade hat niemand Zeit"
+
+func arrive(actor, target: int) -> void:
 	var before: int = actor.room
 	place_actor(actor,target)
+	actor.pending = []
 	actor.answer = -1
 	actor.invited = false
 	actor.position = home(actor)
 	actor.start(Lumi.Mood.WATCH,instrument(actor),1.6)
 	if before == room:
-		if here().is_empty():
-			visit(target)
 		controls.show_message(actor.display_name+" geht zur "+PLACES[target] if target != 2 else actor.display_name+" geht in den Garten",7)
 	refresh_rooms()
 	save_game()
@@ -194,6 +216,7 @@ func tend() -> void:
 	if growth >= 1:
 		berries += 1
 		growth = 0
+		house.mess(2,0)
 		controls.show_message("Ernte  +1  ·  Vorrat  %d" % berries,2)
 	elif growth <= 0:
 		growth = 0.01
@@ -210,7 +233,9 @@ func expand_garden() -> void:
 		queue_redraw()
 
 func save_game() -> void:
+	house.save(saved_game)
 	family.save(saved_game)
+	saved_game.set_value("home","previous",previous)
 	for animal in residents:
 		animal.save_to(saved_game)
 	saved_game.set_value("home","difficulty",rituals.difficulty)
@@ -306,6 +331,12 @@ func remember(actor, need: int, fulfilled: bool) -> void:
 	sounds.play_note(1 if fulfilled else 0)
 
 func offer(need: int, animal) -> bool:
+	if not frozen and need == Lumi.Need.SPORT and animal.care == -1 and animal.mood != Lumi.Mood.TRAIN and not animal.fit_to_train():
+		animal.train_later = true
+		controls.open_profile(null)
+		var food: bool = animal.hunger >= 0.83 or animal.mood == Lumi.Mood.SNACK
+		controls.show_message(animal.display_name+(" trainiert nach dem Essen" if food else " trainiert nach dem Schlafen"),2 if food else 3,3)
+		return false
 	if frozen or not animal.available(need):
 		return false
 	if cuddling and animal in pair:
@@ -329,7 +360,8 @@ func _ready() -> void:
 	add_child(sounds)
 	if FileAccess.file_exists(save_path):
 		saved_game.load(save_path)
-		room = clampi(saved_game.get_value("home","room",0),0,2)
+		room = clampi(saved_game.get_value("home","room",0),0,PLACES.size()-1)
+		previous = clampi(saved_game.get_value("home","previous",1 if room == 0 else 0),0,PLACES.size()-1)
 		rituals.difficulty = clampi(saved_game.get_value("home","difficulty",1),0,2)
 		var plot: Array = saved_game.get_value("home","garden",[0,1.0,false])
 		berries = plot[0]
@@ -339,6 +371,7 @@ func _ready() -> void:
 		hugs = saved_game.get_value("home","hugs",0)
 		weather = saved_game.get_value("home","weather",1)
 		sounds.enabled = saved_game.get_value("home","sound",false)
+	add_child(house)
 	add_child(rituals)
 	lio.setup(false,pip)
 	pip.setup(true,lio)
@@ -349,6 +382,10 @@ func _ready() -> void:
 		new_member("Miri",true)
 	if family.born:
 		new_member("Juna",true)
+	add_child(furniture)
+	furniture.draw.connect(draw_furniture)
+	add_child(fruit)
+	fruit.draw.connect(draw_basket)
 	add_child(front)
 	front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -373,6 +410,9 @@ func resize_stage() -> void:
 	unit = minf(1.0,size.x / 898)
 	bowl = size * Vector2(0.5,0.704 if tall else 0.755)
 	basket = size * Vector2(0.47,0.9 if tall else 0.914)
+	fruit.z_index = roundi(basket.y)
+	furniture.z_index = roundi(size.y*0.762)
+	front.z_index = roundi(bowl.y)
 	for animal in residents:
 		animal.height = animal.stature*unit
 		if old == Vector2.ZERO:
@@ -380,6 +420,11 @@ func resize_stage() -> void:
 		else:
 			animal.position = fit_actor(animal, animal.position * size / old)
 			animal.destination = fit_actor(animal, animal.destination * size / old)
+			if animal.waypoint != Vector2.ZERO: animal.waypoint *= size/old
+			if house.busy(animal) and house.jobs[animal.room].worker == animal:
+				var job: Dictionary = house.jobs[animal.room]
+				animal.destination = work_spot(animal,job.action,job.slot)
+				if not animal.moving: animal.position = animal.destination
 			animal.queue_redraw()
 			if cuddling and animal in pair:
 				animal.destination = hug_spot()+Vector2(animal.side*animal.height*0.29,0)
@@ -402,12 +447,41 @@ func resize_stage() -> void:
 	controls.layout(screen)
 	queue_redraw()
 	front.queue_redraw()
+	furniture.queue_redraw()
+	fruit.queue_redraw()
 
 func fit_actor(animal, point: Vector2) -> Vector2:
-	var center := size.x * 0.5
-	var offset := clampf(absf(point.x - center), animal.height*0.44, size.x*0.48 - animal.height*0.52)
-	point.x = center + animal.side * offset
+	var edge: float = animal.height*0.5
+	point.x = clampf(point.x,edge,size.x-edge)
 	return point
+
+func cross_floor(actor) -> bool:
+	var other = actor.partner
+	if other != null and (not house.free_to_help(other) or other.moving):
+		return false
+	var group := [actor]
+	if other != null: group.append(other)
+	for walker in group:
+		walker.side *= -1
+		walker.next_cross = time + 14 + (4 if walker.child else 0)
+		var lane := 0.92 if walker.side > 0 else 0.635
+		var goal := size*Vector2(0.5+walker.side*0.29,lane)
+		walker.start(Lumi.Mood.EXPLORE,fit_actor(walker,goal),1.6)
+		walker.waypoint = size*Vector2(0.5,lane)
+	return true
+
+func station(place: int, action: int, slot: int) -> Vector2:
+	if action == Household.CLEAN_UP: return size*Vector2(0.72,0.935)
+	return size*Vector2(0.78 if place == 1 or slot == 1 else 0.22,0.762)
+
+func work_spot(actor, action: int, slot: int) -> Vector2:
+	var point := station(actor.room,action,slot)
+	# Choose the free side, even when approaching a planter near the railing.
+	var side: float = actor.side
+	var other = actor.partner
+	if other != null and absf(other.position.x-point.x) < actor.height:
+		side = -1.0 if other.position.x > point.x else 1.0
+	return fit_actor(actor,point+Vector2(side*actor.height*0.54,16*unit))
 
 func home(animal) -> Vector2:
 	return Vector2(size.x/2 + animal.side*(size.x*0.395 - animal.height*0.43),
@@ -444,6 +518,7 @@ func _process(dt: float) -> void:
 		growth = minf(1,growth+dt/(7.0 if expanded else 14.0))
 	if time >= next_save:
 		save_game()
+	house.tick(dt)
 	rituals.tick(dt)
 	if time > next_call:
 		next_call = time + randf_range(11,21)
@@ -453,11 +528,13 @@ func _process(dt: float) -> void:
 	for animal in residents:
 		animal.update_life(dt,self)
 		travel(animal)
-		animal.z_index = 1 if animal.position.y < bowl.y + 2 else 3
+		animal.z_index = roundi(animal.position.y)
+		animal.scale = Vector2.ONE*lerpf(0.86,1.07,inverse_lerp(size.y*0.63,size.y*0.93,animal.position.y))
 	update_hug(dt)
-	front.z_index = 2
 	queue_redraw()
 	front.queue_redraw()
+	furniture.queue_redraw()
+	fruit.queue_redraw()
 
 func glow(where: Vector2, dimensions: Vector2, tint: Color) -> void:
 	draw_texture_rect(light,Rect2(where - dimensions/2,dimensions),false,tint)
@@ -477,6 +554,9 @@ func _draw() -> void:
 	var corner := (size - extent) * Vector2(0.32,0)
 	if room == 0:
 		draw_texture_rect(art,Rect2(corner,extent),false)
+	elif room == 3:
+		var width := maxf(size.x,size.y*GLADE.get_size().aspect())
+		draw_texture_rect(GLADE,Rect2((size.x-width)/2,0,width,size.y),false)
 	else:
 		var w := maxf(size.x,size.y*2)
 		draw_texture_rect_region(ROOMS,Rect2((size.x-w)*0.5,0,w,size.y),Rect2(0,1+627*(room-1),1254,625))
@@ -510,10 +590,14 @@ func _draw() -> void:
 			shadow(pos,d,0.55)
 			draw_texture_rect_region(Lumi.EXPRESSIONS,Rect2(pos-Vector2(0.5,0.38)*d,Vector2(1,0.55)*d),Rect2(433,909,390,302))
 	for animal in here():
-		shadow(animal.position,animal.height*1.14,0.78-animal.lift/animal.height*2.0)
+		shadow(animal.position,animal.height*animal.scale.x*1.14,0.78-animal.lift/animal.height*2.0)
 	shadow(bowl,221*unit,0.84)
 	shadow(basket,217*unit,0.8)
-	draw_texture_rect_region(PROPS,Rect2(basket-Vector2(93,143)*unit,Vector2(186,159)*unit),Rect2(654,58,589,504))
+	if house.dirt[room] != 0:
+		prop(self,9,station(room,Household.CLEAN_UP,0),138)
+
+func draw_basket() -> void:
+	fruit.draw_texture_rect_region(PROPS,Rect2(basket-Vector2(93,143)*unit,Vector2(186,159)*unit),Rect2(654,58,589,504))
 
 func draw_weather() -> void:
 	# Different rates keep the motes, drizzle and drifting leaves out of sync.
@@ -569,3 +653,36 @@ func draw_front() -> void:
 	front.draw_set_transform(target,0.26*sin(time*4.4),Vector2(0.31+0.69*absf(sin(time*15)),1)*sqrt(unit))
 	front.draw_texture_rect_region(PROPS,Rect2(-36,-27,72,54),Rect2(35,706,585,455))
 	front.draw_set_transform(Vector2.ZERO)
+
+func prop(layer: Node2D, id: int, feet: Vector2, width: float, tint := Color.WHITE) -> void:
+	var d := width*unit
+	layer.draw_texture_rect_region(Household.ART,Rect2(feet-Vector2(0.5,0.91)*d,Vector2.ONE*d),Household.cell(id),tint)
+
+func draw_furniture() -> void:
+	for i in 2:
+		var pos := station(room,Household.SOW,i)
+		if room == 0:
+			var b: Dictionary = house.beds[i]
+			if not b.built: continue
+			var ripe: bool = b.growth >= 1
+			var dry: bool = b.crop >= 0 and b.water <= 0 and not ripe
+			prop(furniture,0 if ripe and b.crop == 0 else 1,pos,206,Color("d89b6e") if dry else Color.WHITE)
+			if b.crop >= 0:
+				if b.crop > 0:
+					prop(furniture,b.crop+3,pos-Vector2(0,84)*unit,58+69*b.growth)
+				if dry:
+					prop(furniture,8,pos-Vector2(0,123)*unit,78)
+				elif not ripe:
+					furniture.draw_rect(Rect2(pos-Vector2(54,22)*unit,Vector2(108,11)*unit),Color("67412c"))
+					furniture.draw_rect(Rect2(pos-Vector2(54,22)*unit,Vector2(108*b.growth,11)*unit),Color("a3d973"))
+		elif room == 1 and i == 0:
+			prop(furniture,2,pos,248)
+			if house.pantry.max() > 0:
+				prop(furniture,7 if house.pantry[2] else 6,pos-Vector2(78,2)*unit,102)
+		elif room == 3:
+			if i == 1:
+				pos.x += sin(time*0.8)*50*unit
+				pos.y -= 24*unit*maxf(0,sin(time*4))
+				prop(furniture,11,pos,175)
+			elif house.forage <= 0:
+				prop(furniture,10,pos,184)

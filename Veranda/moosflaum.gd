@@ -62,6 +62,53 @@ var room := 0
 var next_trip := 0.0
 var chestnut := false
 var stature := 328.0
+const Household = preload("res://household.gd")
+var practice_log := {}
+var outfit := [-1,-1]
+var pending := []
+var train_later := false
+var refusal := 0.0
+var waypoint := Vector2.ZERO
+var next_cross := 13.0
+var layers: Array[Sprite2D] = []
+
+func favorite_dish() -> int:
+	return ["Pip","Juna","Lio","Miri"].find(display_name)%3
+
+func learn(index: int, source: String, amount: float) -> void:
+	var record: Dictionary = practice_log.get(index,{"level":0.0,"source":source,"idle":0.0})
+	record.level = minf(5,record.level+amount)
+	record.idle = 0.0
+	practice_log[index] = record
+
+func practice(index: int) -> float:
+	return practice_log[index].level if practice_log.has(index) else 0.0
+
+func confidence(index: int) -> String:
+	var level := practice(index)
+	if level >= 3: return "Vertraut"
+	if level >= 1: return "Geübt"
+	if level >= 0.5: return "Gesehen"
+	return "Aus der Übung" if level > 0 else "Unbekannt"
+
+func fade(dt: float) -> void:
+	refusal = maxf(0,refusal-dt)
+	for record in practice_log.values():
+		record.idle += dt
+		if record.idle > 180:
+			record.level = maxf(0.2,record.level-dt/120.0)
+
+func dress() -> void:
+	for i in 2:
+		var sprite := layers[i]
+		sprite.visible = outfit[i] >= 0 and frame != 8
+		if not sprite.visible: continue
+		sprite.region_rect = Household.cell(outfit[i])
+		var y := 0.90 if i == 0 else 0.30
+		if frame in [6,7]: y -= 0.085
+		sprite.position = Vector2(facing*(0.01 if i == 0 else 0.09),-y)*height-Vector2(0,lift)
+		sprite.scale = Vector2(facing,1)*height*(0.55 if i == 0 else 0.32)/307
+
 
 func configure_member(who: String, genes: Array) -> void:
 	display_name = who
@@ -118,11 +165,13 @@ func save_to(data: ConfigFile) -> void:
 	data.set_value(display_name,"likes",likes)
 	data.set_value(display_name,"workouts",workouts)
 	data.set_value(display_name,"room",room)
+	data.set_value(display_name,"practice",practice_log)
+	data.set_value(display_name,"outfit",outfit)
 
 func load_from(data: ConfigFile) -> void:
 	hearts = maxi(0,int(data.get_value("friendship",display_name,0)))
 	var values: Array = data.get_value(display_name,"needs",levels())
-	room = clampi(data.get_value(display_name,"room",0),0,2)
+	room = clampi(data.get_value(display_name,"room",0),0,3)
 	workouts = data.get_value(display_name,"workouts",0)
 	if values.size() == 5:
 		fitness = clampf(values[4],0,1)
@@ -135,6 +184,12 @@ func load_from(data: ConfigFile) -> void:
 	if likes.size() == 4:
 		likes.append(0)
 	skills = data.get_value(display_name,"skills",{})
+	outfit = data.get_value(display_name,"outfit",outfit)
+	practice_log = data.get_value(display_name,"practice",{})
+	for lesson in skills:
+		if not practice_log.has(lesson):
+			learn(lesson,skills[lesson].source,0.65+skills[lesson].count)
+	if workouts > 0 and not practice_log.has(2): learn(2,"Dir",workouts)
 
 # All meters read in the same direction. Full means satisfied.
 func levels() -> Array[float]:
@@ -160,7 +215,7 @@ func fit_to_train() -> bool:
 	return energy >= 0.32 and hunger < 0.83 and mood not in [Mood.SLEEP,Mood.SNACK,Mood.TRAIN]
 
 func available(need: int) -> bool:
-	if mood == Mood.TRAIN or (need == Need.SPORT and not fit_to_train()):
+	if (expression >= 0 and get_parent().house.busy(self)) or mood == Mood.TRAIN or (need == Need.SPORT and not fit_to_train()):
 		return false
 	return care == -1 and levels()[need] < 0.96 and not (
 		(need == Need.FOOD and mood == Mood.SNACK) or
@@ -201,6 +256,14 @@ func finish_care() -> void:
 
 
 func setup(is_child: bool, other) -> void:
+	for i in 2:
+		var sprite := Sprite2D.new()
+		sprite.texture = Household.ART
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.region_enabled = true
+		sprite.visible = false
+		layers.append(sprite)
+		add_child(sprite)
 	child = is_child
 	chestnut = child
 	stature = 238 if child else 328
@@ -228,6 +291,8 @@ func setup(is_child: bool, other) -> void:
 
 func start(action: Mood, target: Vector2, duration: float) -> void:
 	mood = action
+	if action == Mood.TRAIN: train_later = false
+	waypoint = Vector2.ZERO
 	destination = target
 	remaining = duration
 	age = 0.0
@@ -246,7 +311,15 @@ func choose(scene) -> void:
 		start(Mood.SLEEP, home, randf_range(7.5, 12.0))
 	elif hunger > 0.93 and (partner == null or partner.mood != Mood.SNACK):
 		start(Mood.SNACK, scene.picnic(self), randf_range(4.0, 6.0))
-	elif fitness < 0.29 and fit_to_train():
+	elif train_later and energy < 0.32:
+		start(Mood.SLEEP, home, 6.0)
+	elif train_later and hunger >= 0.83:
+		start(Mood.SNACK, scene.picnic(self), 4.0)
+	elif train_later and fit_to_train():
+		start(Mood.TRAIN,scene.garden(self),5.0)
+	elif scene.time > next_cross and scene.cross_floor(self):
+		return
+	elif fitness < 0.29 + 0.03*practice(2) and fit_to_train():
 		start(Mood.TRAIN,scene.garden(self),5.0)
 	elif affection < 0.08 + 0.08*sociability:
 		start(Mood.WAVE, scene.instrument(self), 2.5)
@@ -275,6 +348,7 @@ func react() -> void:
 		answer = randf_range(0.32,0.66)
 
 func update_life(dt: float, scene) -> void:
+	fade(dt)
 	look_time = maxf(0,look_time-dt)
 	since_hit += dt
 	next_blink -= dt
@@ -284,7 +358,7 @@ func update_life(dt: float, scene) -> void:
 	hunger = minf(1, hunger + dt * (0.016 if child else 0.012))
 	fitness = maxf(0,fitness - dt*0.006)
 	energy = maxf(0, energy - dt * (0.022 - 0.008*fitness if moving else 0.011))
-	joy = maxf(0, joy - dt * (0.023 if child else 0.018))
+	joy = maxf(0, joy - dt * ((0.023 if child else 0.018)+(100-scene.house.cleanliness(room))*0.0002))
 	affection = maxf(0, affection - dt * (0.006+0.009*sociability))
 	if answer > 0:
 		answer -= dt
@@ -295,12 +369,14 @@ func update_life(dt: float, scene) -> void:
 		var step_time := 0.34 if child else 0.41
 		var distance := height * 0.56
 		step += dt / step_time
-		position = position.move_toward(destination, distance * dt / step_time)
+		var target := waypoint if waypoint != Vector2.ZERO else destination
+		position = position.move_toward(target, distance * dt / step_time)
+		if position == waypoint: waypoint = Vector2.ZERO
 		var phase := fmod(step, 1.0)
 		var flight := clampf((phase - 0.16) / 0.68, 0, 1)
 		lift = 4.0 * flight * (1.0-flight) * height * (0.099 if child else 0.071)
 		frame = 4 if phase > 0.25 and phase < 0.75 else (3 if roundi(step)%2 == 0 else 5)
-		if position == destination:
+		if position == destination and waypoint == Vector2.ZERO:
 			moving = false
 			facing = -side if mood != Mood.SNACK else signf(scene.basket.x - position.x)
 	else:
@@ -313,6 +389,11 @@ func update_life(dt: float, scene) -> void:
 				energy = minf(1, energy + dt * (0.18 if care >= 0 else 0.12) * (1.3 if scene.decor[0] else 1.0))
 			Mood.SNACK:
 				frame = 7
+				if age <= dt:
+					var meal := favorite_dish()
+					if scene.house.pantry[meal] == 0: meal = scene.house.pantry.find(scene.house.pantry.max())
+					scene.house.serve(self,meal)
+					scene.house.mess(room,2)
 				hunger = maxf(0, hunger - dt * 0.27)
 				lift = height * 0.013 * maxf(0,sin(age*12))
 			Mood.DRUM:
@@ -350,6 +431,7 @@ func update_life(dt: float, scene) -> void:
 				fitness = minf(1,fitness+dt*(0.19 if room == 2 else 0.15))
 				if remaining <= 0:
 					workouts += 1
+					learn(2,"Dir" if care == Need.SPORT else display_name,1)
 			Mood.EXPLORE:
 				if age < 1.45:
 					frame = 6
@@ -365,6 +447,8 @@ func update_life(dt: float, scene) -> void:
 			frame = 9
 		if expression >= 0:
 			frame = expression
+		if expression < 0 and mood == Mood.WATCH and care < 0 and scene.house.dirt[room] and fmod(scene.time,8.0) < 2.5:
+			frame = 10
 		if scene.rituals.performer == self:
 			var song = scene.rituals
 			if song.beat > 0 and song.note_age < 0.38:
@@ -386,6 +470,7 @@ func update_life(dt: float, scene) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	dress()
 	var id := int(chestnut)
 	if has_node("Flower"):
 		var flower: Sprite2D = $Flower

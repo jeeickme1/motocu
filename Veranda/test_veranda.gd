@@ -40,6 +40,7 @@ func test() -> void:
 	test_learning()
 	test_sport()
 	test_family()
+	test_household()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -298,3 +299,137 @@ func test_family() -> void:
 	check(saved.residents.size() == 4 and saved.family.genes.Juna == genes and saved.family.born,"No duplicate or reroll after hatching")
 	saved.free()
 	print("Family tests passed" if not failed else "Errors found")
+
+func test_household() -> void:
+	var initial := ConfigFile.new()
+	initial.set_value("home","garden",[4,1.0,false])
+	initial.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var ui = scene.controls
+	var house = scene.house
+	var lio = scene.lio
+	var pip = scene.pip
+	for pixels in [Vector2(360,780),Vector2(730,368)]:
+		ui.layout(pixels)
+		for place in [1,2,3,0]:
+			ui.click(ui.tool_rect(2).get_center())
+			check(ui.card_rect().encloses(ui.panel_rect(place)), "Four destinations fit")
+			ui.click(ui.panel_rect(place).get_center())
+			check(scene.room == place and lio.room == 0,"Visit without moving anyone")
+		ui.click(ui.back_button().get_center())
+		check(scene.room == 3,"Return to last scene")
+		ui.click(ui.back_button().get_center())
+		ui.click(ui.daily_button().get_center())
+		check(ui.panel == ui.Page.DAILY and ui.card_rect().encloses(ui.daily.submit(true)),"Task menu fits")
+		ui.open_profile(null)
+	ui.layout(root.get_visible_rect().size)
+	var start_x: float = lio.position.x
+	check(scene.cross_floor(lio),"Begin crossing")
+	check(lio.waypoint.y > pip.waypoint.y,"Use different lanes")
+	advance(scene,3)
+	check(lio.position.x > pip.position.x and pip.position.x < start_x,"Cross the centre")
+	check(lio.z_index > scene.furniture.z_index and pip.z_index < scene.furniture.z_index,"Foreground and background")
+	ui.click(ui.daily_button().get_center())
+	ui.click(ui.daily.submit(false).get_center())
+	check(house.beds[0].built and house.wood == 0,"Build once")
+	ui.click(ui.daily_button().get_center())
+	ui.click(ui.daily.opt(1,3).get_center())
+	ui.click(ui.daily.submit(false).get_center())
+	advance(scene,3)
+	check(house.beds[0].crop == 1 and house.dirt[0] == 1 and house.cleanliness(1) == 100,"Plant carrots, local dirt")
+	check(lio.practice(3) > 0 and pip.practice(3) > 0,"Watch sowing")
+	house.start(0,house.WATER,0)
+	scene.visit(3)
+	house.start(3,house.GATHER,0)
+	house.start(3,house.GATHER,0)
+	check(house.wood == 2,"Forage cooldown")
+	house.next_try = 9999
+	advance(scene,16)
+	check(house.bed_action(0) == house.HARVEST and scene.room == 3,"Water and grow off screen")
+	house.start(0,house.HARVEST,0)
+	house.start(0,house.HARVEST,0)
+	advance(scene,3)
+	check(house.carrots == 2 and house.beds[0].crop == -1,"Harvest exactly once")
+	house.start(0,house.BUILD,1)
+	house.start(0,house.SOW,1,2)
+	scene.set_weather(0)
+	advance(scene,16)
+	house.start(0,house.HARVEST,1)
+	advance(scene,3)
+	check(house.herbs == 2,"Rain waters second planter")
+	for actor in scene.residents:
+		actor.next_trip = 9999
+		actor.start(Lumi.Mood.WATCH,actor.position,20)
+		actor.hunger = 0.45
+		actor.energy = 0.95
+		actor.affection = 1.0
+		actor.room = 0
+	scene.place_actor(lio,1)
+	scene.refresh_rooms()
+	scene.visit(1)
+	house.start(1,house.COOK,2)
+	check(not scene.offer(Lumi.Need.LOVE,lio),"No simultaneous care and lesson")
+	scene.visit(0)
+	advance(scene,6)
+	check(lio.practice(7) > 0 and pip.practice(7) == 0,"Recipes require local observation")
+	check(house.herbs == 1 and house.carrots == 1 and house.pantry[2] == 1 and lio.hunger < 0.1,"Soup consumed once")
+	check(house.cleanliness(1) == 30,"Dishes and crumbs")
+	house.start(1,house.CLEAN_UP,1)
+	advance(scene,3)
+	check(house.cleanliness(1) == 70 and lio.practice(4) > 0,"Learn to wash dishes")
+	lio.energy = 0.15
+	house.request(lio,house.CLEAN_UP,2,0)
+	house.request(lio,house.CLEAN_UP,2,0)
+	check(not lio.pending.is_empty() and not house.jobs.has(1),"Tired helper postpones")
+	lio.energy = 0.8
+	lio.start(Lumi.Mood.WATCH,lio.position,20)
+	house.try_help(lio)
+	advance(scene,6)
+	check(lio.pending.is_empty() and house.cleanliness(1) == 100,"Resumes after rest")
+	lio.learn(4,"Dir",4)
+	lio.start(Lumi.Mood.WATCH,lio.position,20)
+	house.mess(1,1)
+	seed(143)
+	for i in 5: house.try_help(lio)
+	check(house.jobs.has(1) and house.jobs[1].worker == lio,"Self-directed cleaning")
+	advance(scene,6)
+	check(house.cleanliness(1) == 100,"Finishes cleaning")
+	lio.practice_log[4].idle = 600
+	var soup: float = lio.practice(7)
+	lio.fade(590)
+	check(lio.confidence(4) == "Aus der Übung" and lio.practice_log[4].source == "Dir","Practice fades, memory remains")
+	lio.learn(7,"Dir",2)
+	check(lio.practice(7) > soup and lio.practice(4) < 0.5,"Skills independent")
+	ui.daily.open(ui,3,lio)
+	ui.click(ui.daily.opt(3,4).get_center())
+	ui.click(ui.daily.submit(false).get_center())
+	check(lio.outfit == [-1,15],"Wear scarf")
+	scene.visit(3)
+	var dirt_before: Array = house.dirt.duplicate()
+	scene.save_game()
+	scene.free()
+	var restored := Scene.instantiate()
+	restored.save_path = save_path
+	root.add_child(restored)
+	check(restored.room == 3 and restored.lio.outfit == [-1,15] and restored.lio.practice(7) > soup,"Save knowledge, outfit and glade")
+	check(restored.house.herbs == 1 and restored.house.beds[1].built and restored.house.dirt == dirt_before and dirt_before[0] & 1 != 0,"Garden, stock and dirt persist")
+	check(restored.here().is_empty(),"Keep an empty viewpoint after loading")
+	restored.lio.energy = 0.9
+	restored.lio.hunger = 0.2
+	restored.call_for_help()
+	check(restored.here() == [restored.lio],"Call a rested learner")
+	restored.lio.energy = 0.2
+	restored.lio.fitness = 0.3
+	var exercises: int = restored.lio.workouts
+	restored.lio.start(Lumi.Mood.WATCH,restored.lio.position,0.2)
+	check(not restored.offer(Lumi.Need.SPORT,restored.lio) and restored.lio.train_later,"Postpone sport")
+	advance(restored,16)
+	check(restored.lio.workouts == exercises+1 and not restored.lio.train_later,"Exercise after sleep")
+	restored.lio.start(Lumi.Mood.WATCH,restored.lio.position,2)
+	restored.lio.next_trip = 0
+	restored.travel(restored.lio)
+	check(restored.here().is_empty() and restored.room == 3,"Last departure leaves the camera in place")
+	restored.free()
+	print("Household tests passed" if not failed else "Household tests failed")
