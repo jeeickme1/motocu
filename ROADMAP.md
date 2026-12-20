@@ -1,4 +1,109 @@
-# Motocu · Roadmap und Stand 0.7.0
+# Motocu · Entwicklungsroadmap
+
+**Spielbar ist Version 0.8.0.** Dieses Update bündelt die Etappen 0.7.1 bis 0.8.0. Für die ersten Spieltests gibt es drei lokale Spielstände, bis zu sechs Bewohner pro Familie und zwölf bebilderte Themen im Almanach. Ein Ei kostet fünf Fortschrittspunkte und braucht 45 Sekunden aktive Spielzeit. Die Lebensphasen und der Abschied sind für spätere Versionen geplant. Die [Spielanleitung](Veranda/README.md) beschreibt den aktuellen Stand.
+
+## Überblick ab 0.7.1
+
+| Version | Ziel | Was sich im Spiel ändert |
+| --- | --- | --- |
+| 0.7.1 | Szenenwechsel und erstes Tutorial | Eine kurze Handbewegung zeigt den Wisch zum nächsten Ort |
+| 0.7.2 | Spielstände, erster Flaum und Almanach | Eine Familie fortsetzen, den ersten Flaum gestalten und im Spiel Hilfe finden |
+| 0.7.3 | Gefühle und Alltag | An Gesicht und Verhalten erkennen, wie Arbeit, Nähe und Sauberkeit jeden Flaum beeinflussen |
+| 0.8.0 | Nachwuchs und Familienalbum | Fortschrittspunkte verdienen, ein Ei ins Nest legen und Traditionen weitergeben |
+| 0.8.1 | Vier Lebensphasen | Vom Schlüpfling bis zum Greis Veränderungen im Aussehen und Alltag erleben |
+| 0.8.2 | Abschied und Weiterleben | Sich kindgerecht verabschieden und im vertrauten Zuhause weiterspielen |
+
+## In Version 0.8.0 enthalten
+
+### 0.7.1 · Wischen zwischen den Orten und erstes Tutorial
+
+Wer in der freien Szene nach links wischt, gelangt zum nächsten Ort. Ein Wisch nach rechts führt zum vorherigen. Die Reihenfolge ist Veranda → Baumstube → Garten → Lichtung → Veranda. **Orte**, Zurück-Pfeil und Porträts bleiben erhalten. Die Kamera wechselt unabhängig von den Bewohnern. Ein Wisch öffnet keinen Steckbrief und löst keine Aktion aus. In geöffneten Menüs bleibt die Szene stehen.
+
+**Erstes Tutorial.** Beim ersten Besuch der Veranda streicht eine kleine gezeichnete Hand einmal über eine freie Stelle. Am Bildrand erscheint kurz ein Stück der Baumstube. Wer selbst wischt, sieht sofort den Ortswechsel. Die Hilfe verschwindet auch von allein.
+
+**Jedes Tutorial zeigt genau eine Handlung.** Ein sanft hervorgehobener Gegenstand, eine kurze Geste und die sichtbare Reaktion im Spiel reichen aus. Der Hinweis erscheint erst, wenn die Handlung möglich ist, und lässt sich überspringen. Das Spiel läuft weiter. Wer die Handlung schon selbst ausgeführt hat, bekommt dafür keinen automatischen Hinweis mehr.
+
+**Spieltest.** Ohne Text und Ton im Hoch- und Querformat in den leeren Garten wischen, per Pfeil zurückkehren und einen Flaum antippen. Währenddessen wächst das Beet weiter und der Flaum bleibt an seinem Ort. Beim nächsten Besuch bleibt die Hand ausgeblendet.
+
+### 0.7.2 · Hauptmenü, Spielstände, erster Flaum und Almanach
+
+- Bei jedem App-Start zeigt das Hauptmenü die lokalen Spielstände mit Familienbild, Name und letztem Spielzeitpunkt. **Weiterspielen** öffnet die zuletzt aktive Familie. Durch Antippen eines der drei Plätze lässt sich eine andere Familie laden.
+- **Neues Spiel** beginnt auf einem freien Platz. In einer Vorschau wählt der Spieler Name, Fellfarbe und Blattohren des ersten Flaums. Die gewählten Körpermerkmale passen zum Genpool. Kleidung bleibt jederzeit wechselbar.
+- Der bisherige Spielstand aus 0.7.0 erhält beim ersten Start einen eigenen Platz. Bewohner, Erbanlagen, laufende Samenkapseln, Vorräte und Lernstände bleiben erhalten. Jede Familie hat ein eigenes Zuhause, Album und später ein eigenes Punktekonto. Überschreiben erfordert eine Bestätigung.
+
+#### Ingame-Almanach
+
+Ein **Buchsymbol** öffnet jederzeit die bebilderte Hilfe. Das Familienalbum erzählt die Geschichte der eigenen Flaums. Der Almanach erklärt die Spielwelt. Über große Bildkacheln lassen sich Orte, Gegenstände, Bedürfnisse, Fertigkeiten und das Familienleben auch ohne Lesen durchstöbern. In einem geöffneten Menü führt das Buch direkt zum passenden Eintrag. Beim Schließen kehrt man an dieselbe Stelle zurück.
+
+Jeder Eintrag zeigt zuerst ein vertrautes Bild aus dem Spiel. Ein bis zwei einfache Sätze erklären, **warum** etwas passiert oder wozu ein Gegenstand dient. Über **Zeig es mir** lässt sich die kurze Geste noch einmal ansehen. Die Vorschau verbraucht keine Vorräte und löst keine Spielaktion aus. Jeder Spielstand merkt sich, welche Hinweise bereits gesehen oder übersprungen wurden.
+
+| Ab Version | Was das Tutorial zeigt | Was der Almanach erklärt |
+| --- | --- | --- |
+| 0.7.2 · Hochbeet | Bei trockener Erde leuchtet die Gießkanne kurz auf. | „Deine Möhren brauchen Wasser zum Wachsen. Auch Regen gießt das Beet.“ |
+| 0.7.2 · Lernen | Eine Hand tippt einmal auf die Schale. Der Flaum schaut hin. | „Ein Flaum lernt durch Zuschauen. Mit Übung spielt er das Lied immer öfter von selbst.“ |
+| 0.7.3 · Hygiene | Bei Frust über Krümel führt eine kleine Spur von der Gedankenblase zum Besen. | „Manche Flaums stören sich schon an wenigen Krümeln. Nach dem Fegen fühlen sie sich wieder wohler.“ |
+| 0.8.0 · Nachwuchs | Sobald die Punkte reichen, hebt sich das Ei im Nestmenü hervor. | „Mit deinen Punkten kannst du ein Ei bekommen. Im Nest wächst darin ein kleiner Flaum heran.“ |
+| 0.8.1 · Lebensphasen | Im Album erscheint neben dem alten Porträt das neue Altersbild. | „Flaums verändern sich beim Älterwerden. Auch als Greis kann ein Flaum den Jungen seine Lieder zeigen.“ |
+| 0.8.2 · Abschied | Auf Wunsch zeigt eine Blüte den Weg zur Erinnerungsseite. | „Wenn ein Flaum gestorben ist, darfst du traurig sein. Im Album kannst du seine Bilder wiedersehen.“ |
+
+**Spieltest.** Eine bestehende Familie übernehmen, auf einem zweiten Platz einen kastanienfarbenen Flaum mit grünen Blattohren erstellen und die App neu starten. Beide Familien lassen sich unabhängig mit ihrem jeweiligen Fortschritt laden. Beim ersten trockenen Beet ohne Lesen die Gießkanne finden. Später über das Bild des Hochbeets die Erklärung zum Regen aufrufen und die Geste wiederholen. Dabei bleiben Beet und Vorräte unverändert.
+
+### 0.7.3 · Gefühle, Hygienesinn und Folgen der Arbeit
+
+Ein leerer Bedürfnisbalken verändert Gesicht, Ohrenhaltung und Verhalten. Die Gedankenblase zeigt die Ursache. Im Steckbrief gibt der Flaum einen kurzen Hinweis, was ihm helfen könnte. Die Reaktion soll auch ohne Ton und Lesekenntnisse verständlich sein.
+
+| Auslöser | Sichtbare Reaktion | Was helfen kann |
+| --- | --- | --- |
+| Hunger oder Müdigkeit | Hängende Ohren, müder Blick, langsame Schritte | Essen oder ein Nickerchen |
+| Lange wenig Nähe | Trauriger Blick, der Flaum sucht Gesellschaft | Streicheln oder gemeinsam spielen |
+| Störender Schmutz oder wiederholter Misserfolg | Frustriertes Schnauben, gerunzelte Stirn, abgebrochener Versuch | Gemeinsam aufräumen, etwas vormachen oder pausieren |
+| Anhaltender Frust und weitere Aufforderungen | Wütender Blick, Aufstampfen, der Flaum zieht sich zurück | Abstand geben und später erneut fragen |
+
+**Hygienesinn ist individuell.** Die Sauberkeit gehört zum Ort, die Empfindlichkeit zum Flaum. Miri kann sich über Krümel ärgern und selbst zum Besen greifen, während Pip im selben Raum noch zufrieden spielt. Nach dem Aufräumen klingt der Frust allmählich ab.
+
+**Arbeit verändert den Tagesablauf.** Beim Gärtnern, Kochen und Putzen steigen Hunger und das Bedürfnis nach Nähe, der Spielspaß sinkt. Dauer und Anstrengung bestimmen die Stärke. Wer nur zuschaut, trägt diese Belastung nicht. Ein Flaum kann die nächste Aufgabe verschieben, essen, spielen oder Nähe suchen. Erholt er sich, entscheidet er erneut, was er tun möchte.
+
+**Spieltest.** Zwei unterschiedlich reinliche Flaums in derselben unordentlichen Stube beobachten. Einer spült ab, der andere schaut zu. Nur der arbeitende Flaum bekommt zusätzlich Hunger und verliert Spaß und Nähe. Nach Essen und gemeinsamem Spiel entspannt er sich und kann wieder helfen.
+
+### 0.8.0 · Fortschrittspunkte, Eier und Familienalbum
+
+1. Wer Bedürfnisse erfüllt, einem Flaum etwas beibringt oder einen gemeinsamen Meilenstein erreicht, erhält **Fortschrittspunkte**. Das Nest zeigt den Punktestand und wie viel bis zum nächsten Ei fehlt. Schon mit einem einzelnen Flaum lässt sich das erste Ei verdienen. Die bisherigen Herzen für Einrichtung und Blumen bleiben erhalten.
+2. Der Spieler löst Punkte für ein Ei ein und legt es ins Nest. Das Ei ergänzt die Samenkapsel zweier Eltern. So kann auch eine Familie mit nur einem Flaum wachsen. Bei einem belegten Nest bleiben die Punkte verfügbar.
+3. Das Ei wackelt, bekommt erste Risse und nach einer sichtbaren Brutzeit schlüpft der neue Flaum. Zunächst zählt nur aktive Spielzeit. Das Spiel speichert Punkteabzug, Merkmale und Brutfortschritt gemeinsam.
+4. Das Familienalbum hält fest, wer geschlüpft ist, wer sich gekümmert und wer wem etwas gezeigt hat. So lässt sich später nachvollziehen, wie aus Miris erster Suppe ein Familienrezept wurde. Die Vererbung von Fell und Blattohren bleibt getrennt vom Lernen durch Beobachtung.
+
+**Spieltest.** Mit einem selbst gestalteten Flaum das erste Ei verdienen. Während der Brut den Spielstand wechseln und die App neu starten. Nach der Rückkehr schlüpft genau ein Junges. Die Punkte wurden einmal abgezogen und der andere Spielstand blieb unverändert.
+
+## Nächste Etappen
+
+### 0.8.1 · Vom Schlüpfling zum Greis
+
+| Lebensphase | Aussehen und Alltag |
+| --- | --- |
+| Schlüpfling | Klein und flauschig, bleibt oft am Nest, braucht viel Nähe und schaut zu |
+| Jugendlicher | Wächst, erkundet die Orte, spielt viel und probiert erste Aufgaben aus |
+| Erwachsener | Übernimmt vertraute Aufgaben, versorgt Nachwuchs und gibt Fertigkeiten weiter |
+| Greis | Helleres Fell, ruhigere Bewegungen und längere Pausen, zeigt den Jungen vertraute Rituale |
+
+Das Album zeigt die Übergänge. Persönlichkeit, Beziehungen und erlernte Fähigkeiten begleiten den Flaum durch alle Stufen. Die Lebenszeit läuft nur während des aktiven Spiels der jeweiligen Familie. Vor dem ersten Abschied muss die Familie auch ohne erwachsenen Helfer versorgt werden können.
+
+**Spieltest.** Ein Junges lernt ein Lied, wird erwachsen und führt es als Greis einem Schlüpfling vor. Nach einem Neustart kennt das Album beide Generationen und das Vorbild des Liedes.
+
+### 0.8.2 · Kindgerechter Abschied ohne Neustart
+
+Der Tod am Ende eines langen Lebens kündigt sich behutsam an. Die Familie kann vorher noch einmal zusammenkommen und etwa das Lieblingslied spielen. Der Tod geschieht weder während der Abwesenheit noch durch Hunger, Schmutz oder versäumte Pflege.
+
+> Miri ist sehr alt geworden und gestorben. Du hast nichts falsch gemacht. Im Familienalbum kannst du dich an sie erinnern.
+
+Wer möchte, pflanzt eine Erinnerungsblume. Die anderen Flaums dürfen traurig sein, Nähe suchen und einander trösten. Das Album bewahrt Bilder, Beziehungen und weitergegebene Rituale. Haus, Beete, Vorräte, Punkte und freigeschaltete Inhalte bleiben im Spielstand.
+
+**Wenn der letzte Flaum stirbt, bleibt das Zuhause spielbar.** Liegt bereits ein Ei im Nest, lässt es sich weiter ausbrüten. Ist das Nest leer, steht ein kostenloses Ei bereit. Dafür sind weder Punkte noch die Hilfe eines erwachsenen Flaums erforderlich.
+
+**Spieltest.** Den Abschied zuerst in einer großen Familie und danach mit dem letzten Flaum bei null Punkten testen. In beiden Fällen lässt sich derselbe Spielstand nach dem Neustart fortsetzen. Auch ohne lebenden Bewohner kann ein Junges schlüpfen und im bestehenden Zuhause aufwachsen.
+
+**Für Spieltests offen** bleiben die Höhe der Punktbelohnungen, der Preis eines Eis, die Brutzeit und die Dauer der Lebensphasen. Bei der Abstimmung mit Kindern und Begleitpersonen besonders darauf achten, ob der Abschied verständlich ist und keine Schuldgefühle auslöst.
+
+## Bisherige Entwicklung bis 0.7.0
 
 **0.7.0 bündelt die Etappen 0.6.0 bis 0.6.4 und die erste räumliche Gestaltung.** Die 0.6-Etappen sind Entwicklungsschritte innerhalb dieses Updates. Die [Spielanleitung](Veranda/README.md) beschreibt den Weg vom ersten Hochbeet bis zur Suppe.
 
@@ -12,11 +117,10 @@ Die folgenden Spieltests dienen auch der weiteren Abstimmung. Der Übungsgrad gi
 | 0.6.3 · Kochen | Mit der eigenen Ernte Gerichte zubereiten und Rezepte weitergeben |
 | 0.6.4 · Hygiene | Gemeinsam aufräumen und miterleben, wie die Familie Aufgaben selbst übernimmt |
 | 0.7 · Räumliche Tiefe und Gestaltung | Wege vor und hinter Gegenständen, neue Einrichtung, Kleidung und Accessoires |
-| 0.8 · Generationen | Familiengeschichte, weitergegebene Fertigkeiten und Traditionen über Generationen verfolgen |
 
 ## 0.6.0 · Szenenwechsel und freie Wege
 
-- **Ortswahl.** Auf jeder Szene ist eine gut erkennbare Taste „Orte“ mit dem aktuellen Ortsnamen sichtbar. Sie öffnet die Bilder von Veranda, Baumstube und Garten. Jeder Ort ist anwählbar, auch wenn dort niemand ist oder bereits zwei Bewohner dort sind. Ein Zurück-Pfeil führt zum zuletzt besuchten Ort.
+- **Ortswahl.** Auf jeder Szene ist eine gut erkennbare Taste „Orte“ mit dem aktuellen Ortsnamen sichtbar. Sie öffnet die Bilder von Veranda, Baumstube, Garten und Lichtung. Jeder Ort ist anwählbar, auch wenn dort niemand ist oder bereits zwei Bewohner dort sind. Ein Zurück-Pfeil führt zum zuletzt besuchten Ort.
 - **Kamera.** Eine manuell gewählte Szene bleibt geöffnet, wenn der letzte Bewohner geht. Ein Porträt zeigt weiterhin den Aufenthaltsort des jeweiligen Moosflaums. Der Blickwechsel versetzt keine Bewohner und unterbricht weder Wachstum noch laufende Tätigkeiten.
 - **Links und rechts.** Jedes Moosflaum darf die Mitte überqueren und jedes nutzbare Ziel von beiden Seiten erreichen. Vor der Schale, dem Korb oder einem Beet wählt es einen freien Platz und dreht sich zum Objekt. Bei Gegenverkehr weicht eines aus oder wartet kurz. Auch nach einem Ortswechsel bleibt die Seite frei wählbar.
 
@@ -72,7 +176,3 @@ Spielende können selbst fegen, abwaschen oder Dinge wegräumen. Wer zuschaut, k
 Nach der freien Bewegung nach links und rechts folgen Wege in die Tiefe. Moosflaums laufen vor und hinter Hochbeeten, Möbeln und anderen Bewohnern entlang. Größe, Schatten und Zeichenreihenfolge machen die Entfernung erkennbar. Hinter einem Möbelstück bleibt ein teilweise verdecktes Moosflaum auswählbar. Auch zusätzliche Landschaften und Tierbegegnungen nutzen diese Wege.
 
 Auf der Waldlichtung wartet ein Eichhörnchen. Holz und Saatgut von dort ermöglichen das zweite Hochbeet. Über **Alltag → Kleidung** bekommt jedes Moosflaum eine eigene Kombination aus Kopfbedeckung und Accessoire.
-
-## 0.8 · Generationen
-
-Ab 0.8 soll das Familienalbum zeigen, wer wem eine Fertigkeit beigebracht hat. So lässt sich später nachvollziehen, wie aus Miris erster Suppe ein Familienrezept wurde. Die Vererbung von Fell und Blattohren bleibt getrennt vom Lernen durch Beobachtung.

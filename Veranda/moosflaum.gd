@@ -62,6 +62,47 @@ var room := 0
 var next_trip := 0.0
 var chestnut := false
 var stature := 328.0
+const Stories = preload("res://art/stories.png")
+var genes := []
+var custom_member := false
+var hygiene := 0.6
+var frustration := 0.0
+var angry := 0.0
+
+func bothered(cleanliness: int) -> bool:
+	return (100-cleanliness)*hygiene >= 16
+
+func feeling() -> int:
+	if angry > 0: return 2
+	if frustration >= 0.38: return 1
+	if affection < 0.28 or joy < 0.17 or hunger > 0.78 or energy < 0.23: return 0
+	return -1
+
+func advice(cleanliness: int) -> String:
+	if angry > 0: return "Wütend · Bitte kurz Ruhe."
+	if frustration >= 0.38:
+		return "Frust · Bitte aufräumen." if bothered(cleanliness) else "Frust · Ich brauche Zeit."
+	if feeling() == 0:
+		if hunger > 0.78: return "Hungrig · Eine Beere?"
+		if energy < 0.23: return "Müde · Ich will schlafen."
+		return "Traurig · Spiel mit mir." if joy < 0.17 else "Traurig · Drück mich."
+	return ""
+
+func push_back() -> void:
+	if angry > 0: return
+	frustration = minf(1,frustration+0.29)
+	if frustration >= 0.78:
+		angry = 5
+		refusal = 7
+		pending.clear()
+		if expression < 0 and care < 0 and mood not in [Mood.SLEEP,Mood.TRAIN,Mood.SNACK]:
+			start(Mood.WATCH,get_parent().home(self),5)
+
+func exert(seconds: float) -> void:
+	hunger = minf(1,hunger+0.034*seconds)
+	joy = maxf(0,joy-0.037*seconds)
+	affection = maxf(0,affection-0.028*seconds)
+
 const Household = preload("res://household.gd")
 var practice_log := {}
 var outfit := [-1,-1]
@@ -73,9 +114,12 @@ var next_cross := 13.0
 var layers: Array[Sprite2D] = []
 
 func favorite_dish() -> int:
-	return ["Pip","Juna","Lio","Miri"].find(display_name)%3
+	var index := ["Pip","Juna","Lio","Miri"].find(display_name)
+	return index%3 if index >= 0 else display_name.hash()%3
 
 func learn(index: int, source: String, amount: float) -> void:
+	if not practice_log.has(index) and is_inside_tree() and get_parent().is_node_ready():
+		get_parent().diary.lesson(display_name,index,source)
 	var record: Dictionary = practice_log.get(index,{"level":0.0,"source":source,"idle":0.0})
 	record.level = minf(5,record.level+amount)
 	record.idle = 0.0
@@ -110,14 +154,21 @@ func dress() -> void:
 		sprite.scale = Vector2(facing,1)*height*(0.55 if i == 0 else 0.32)/307
 
 
-func configure_member(who: String, genes: Array) -> void:
+func configure_member(who: String, pair: Array, custom := false) -> void:
+	genes = pair
 	display_name = who
 	chestnut = genes[0] == "kk"
 	var gold: bool = genes[1] == "gg"
 	atlas = PIP if chestnut else LIO
 	material.set_shader_parameter("cutoff",0.12 if chestnut else 0.54)
 	material.set_shader_parameter("leaves",int(gold)-int(chestnut))
+	if custom:
+		custom_member = true
+		hygiene = 0.35+0.15*(who.hash()%5)
+		story = "Ich bin im Nest geschlüpft und lerne gern von meiner Familie." if child else "Ich entdecke gern Neues. Was zeigst du mir heute?"
+		return
 	if who == "Miri":
+		hygiene = 1.0
 		stature = 305
 		curiosity = 0.73
 		playfulness = 0.57
@@ -144,17 +195,17 @@ func configure_member(who: String, genes: Array) -> void:
 
 func favorite() -> String:
 	if likes.max() == 0:
-		if display_name == "Miri":
+		if not custom_member and display_name == "Miri":
 			return "Kuscheln"
-		if display_name == "Juna":
+		if not custom_member and display_name == "Juna":
 			return "Hüpftraining"
 		return "Falter jagen" if child else "Trommeln"
 	return ["Erdbeeren", "Nickerchen", "Falter jagen", "Streicheln", "Sport"][likes.find(likes.max())]
 
 func traits() -> String:
-	if display_name == "Miri":
+	if not custom_member and display_name == "Miri":
 		return "Gesellig und fürsorglich"
-	if display_name == "Juna":
+	if not custom_member and display_name == "Juna":
 		return "Neugierig und sportlich"
 	return "Verspielt und anhänglich" if child else "Neugierig und musikalisch"
 
@@ -167,6 +218,7 @@ func save_to(data: ConfigFile) -> void:
 	data.set_value(display_name,"room",room)
 	data.set_value(display_name,"practice",practice_log)
 	data.set_value(display_name,"outfit",outfit)
+	data.set_value(display_name,"feelings",[hygiene,frustration,angry])
 
 func load_from(data: ConfigFile) -> void:
 	hearts = maxi(0,int(data.get_value("friendship",display_name,0)))
@@ -184,6 +236,11 @@ func load_from(data: ConfigFile) -> void:
 	if likes.size() == 4:
 		likes.append(0)
 	skills = data.get_value(display_name,"skills",{})
+	var feelings: Array = data.get_value(display_name,"feelings",[hygiene,0,0])
+	hygiene = feelings[0]
+	frustration = feelings[1]
+	angry = feelings[2]
+	refusal = angry
 	outfit = data.get_value(display_name,"outfit",outfit)
 	practice_log = data.get_value(display_name,"practice",{})
 	for lesson in skills:
@@ -265,6 +322,7 @@ func setup(is_child: bool, other) -> void:
 		layers.append(sprite)
 		add_child(sprite)
 	child = is_child
+	hygiene = 0.3 if child else 0.74
 	chestnut = child
 	stature = 238 if child else 328
 	next_trip = 35.0 if child else 54.0
@@ -349,6 +407,10 @@ func react() -> void:
 
 func update_life(dt: float, scene) -> void:
 	fade(dt)
+	angry = maxf(0,angry-dt)
+	var dirty := bothered(scene.house.cleanliness(room))
+	var annoyed := dirty and mood != Mood.SLEEP and care < 0
+	frustration = clampf(frustration+dt*(0.15*hygiene if annoyed else -0.105),0,1)
 	look_time = maxf(0,look_time-dt)
 	since_hit += dt
 	next_blink -= dt
@@ -358,7 +420,7 @@ func update_life(dt: float, scene) -> void:
 	hunger = minf(1, hunger + dt * (0.016 if child else 0.012))
 	fitness = maxf(0,fitness - dt*0.006)
 	energy = maxf(0, energy - dt * (0.022 - 0.008*fitness if moving else 0.011))
-	joy = maxf(0, joy - dt * ((0.023 if child else 0.018)+(100-scene.house.cleanliness(room))*0.0002))
+	joy = maxf(0, joy - dt * ((0.023 if child else 0.018)+(100-scene.house.cleanliness(room))*0.00028*hygiene))
 	affection = maxf(0, affection - dt * (0.006+0.009*sociability))
 	if answer > 0:
 		answer -= dt
@@ -367,7 +429,7 @@ func update_life(dt: float, scene) -> void:
 	lift = 0.0
 	if moving:
 		var step_time := 0.34 if child else 0.41
-		var distance := height * 0.56
+		var distance := height * (0.44 if energy < 0.23 or hunger > 0.85 else 0.56)
 		step += dt / step_time
 		var target := waypoint if waypoint != Vector2.ZERO else destination
 		position = position.move_toward(target, distance * dt / step_time)
@@ -447,8 +509,10 @@ func update_life(dt: float, scene) -> void:
 			frame = 9
 		if expression >= 0:
 			frame = expression
-		if expression < 0 and mood == Mood.WATCH and care < 0 and scene.house.dirt[room] and fmod(scene.time,8.0) < 2.5:
-			frame = 10
+		if expression < 0 and care < 0 and feeling() >= 0 and mood in [Mood.WATCH,Mood.EXPLORE,Mood.WAVE,Mood.DRUM]:
+			if mood != Mood.DRUM or age < 0.5 or angry > 0:
+				frame = 12+feeling()
+				if frame == 14: lift = height*0.035*maxf(0,sin(age*12))
 		if scene.rituals.performer == self:
 			var song = scene.rituals
 			if song.beat > 0 and song.note_age < 0.38:
@@ -481,6 +545,12 @@ func _draw() -> void:
 			point.y = -0.75
 		flower.position = Vector2(point.x*facing,point.y)*height - Vector2(0,lift)
 		flower.scale = Vector2.ONE*height*0.00059
+	if frame >= 12:
+		var src := Rect2((frame-12)*418+3,418*id+2,412,404)
+		var d := height*1.04
+		draw_set_transform(Vector2(0,-lift),0,Vector2(facing,1))
+		draw_texture_rect_region(Stories,Rect2(-d*0.5,-d,d,d),src)
+		return
 	if frame >= 9:
 		var cell := Rect2((frame-9)*418,418*id,418,407)
 		var k := height/395

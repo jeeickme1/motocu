@@ -247,7 +247,7 @@ Im Android- und iOS-Spiel kann man für den Geist der getrockneten Rose ein Feld
 
 *Umfang · Vom Test der Kernidee bis zur langfristigen Erweiterung*
 
-Die [Roadmap mit Stand 0.7.0](ROADMAP.md) führt die nächsten Schritte und Spieltests auf. Die folgenden drei Etappen beschreiben den ursprünglichen Entwurf.
+Die [Roadmap mit Stand 0.8.0](ROADMAP.md) führt die nächsten Schritte und Spieltests auf. Die folgenden drei Etappen beschreiben den ursprünglichen Entwurf.
 
 ## 1 · Spielbarer Prototyp
 

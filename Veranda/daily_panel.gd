@@ -35,7 +35,7 @@ func people() -> Array:
 	return scene.residents if tab >= 3 else scene.here()
 
 func face(i: int) -> Rect2:
-	var step := 129 if ui.wide else 82
+	var step := (524 if ui.wide else 328)/maxi(4,people().size())
 	return rect(14+i*step,55,step-4,38)
 
 func opt(i: int, n: int) -> Rect2:
@@ -84,8 +84,8 @@ func paint() -> void:
 		var r := face(i)
 		var active: bool = group[i] == actor
 		ui.box(r,16,ui.MOSS if active else Color("efe3c1"))
-		ui.portrait(group[i].display_name,r.position+Vector2(18,19),33)
-		ui.label(group[i].display_name,r.get_center()+Vector2(15,5),13,ui.CREAM if active else ui.PINE,true,true)
+		if r.size.x >= 74: ui.portrait(group[i].display_name,r.position+Vector2(18,19),33)
+		ui.label(group[i].display_name,r.get_center()+Vector2(15 if r.size.x>=74 else 0,5),11 if group[i].display_name.length()>4 else 13,ui.CREAM if active else ui.PINE,true,true)
 	if tab == 4:
 		paint_knowledge()
 		return
@@ -226,6 +226,8 @@ func click(p: Vector2) -> void:
 	if ask:
 		result = house.request(actor,action(),slot(),choice)
 	else:
+		if action() == H.WATER: scene.diary.seen[3] = true
+		if action() == H.CLEAN_UP: scene.diary.seen[5] = true
 		result = house.start(scene.room,action(),slot(),choice)
 	ui.open_profile(null)
 	ui.show_message(result,7,3.0)

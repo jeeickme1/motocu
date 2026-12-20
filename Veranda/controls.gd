@@ -9,6 +9,11 @@ const GOLD := Color("eab467")
 const TINT := [Color("e27b4f"),Color("9580bb"),Color("419c9e"),Color("e87385"),Color("e8a133")]
 const NEEDS := ["Sättigung", "Energie", "Spielspaß", "Nähe", "Fitness"]
 const Family = preload("res://family.gd")
+const Book = preload("res://book.gd")
+var book := Book.new()
+var down := false
+var pressed_at := Vector2.ZERO
+var swipe_allowed := false
 var focus := 2
 const Rituals = preload("res://rituals.gd")
 enum Page { NONE, LESSON, HOME, PLACES, FAMILY, ALBUM, DAILY }
@@ -35,6 +40,7 @@ var bold := FontVariation.new()
 
 func _ready() -> void:
 	scene = get_parent()
+	book.setup(self)
 	font = ThemeDB.fallback_font
 	bold.base_font = font
 	bold.variation_embolden = 0.55
@@ -52,7 +58,7 @@ func _ready() -> void:
 		gestures.append(gesture)
 	ui.draw.connect(paint)
 	if not scene.family.invited:
-		show_message("Alltag · Baue dein erstes Hochbeet",6,6.0)
+		timer = 0
 	elif scene.family.growing():
 		show_message("Die Samenkapsel wartet in der Stube",7,5.0)
 	else:
@@ -60,7 +66,7 @@ func _ready() -> void:
 
 func layout(pixels: Vector2) -> void:
 	wide = pixels.aspect() > 1.28
-	factor = minf(pixels.x/610.0,pixels.y/358.0) if wide else minf(pixels.x/384.0,pixels.y/515.0)
+	factor = minf(pixels.x/610.0,pixels.y/358.0) if wide else minf(pixels.x/384.0,pixels.y/570.0)
 	# Keep the world visible on tablets and on very large displays.
 	factor = minf(factor, maxf(1.0,pixels.y/570.0)) if wide else factor
 	screen = pixels/factor
@@ -68,7 +74,7 @@ func layout(pixels: Vector2) -> void:
 	ui.queue_redraw()
 
 func modal_open() -> bool:
-	return selected != null or panel != Page.NONE
+	return book.active() or selected != null or panel != Page.NONE
 
 func open_profile(actor) -> void:
 	panel = Page.NONE
@@ -95,6 +101,7 @@ func feedback(actor, need: int, earned: bool) -> void:
 		show_message(actor.display_name + responses[need],need+2)
 
 func _process(dt: float) -> void:
+	book.tick(dt)
 	if modal_open() or scene.frozen:
 		return
 	timer = maxf(0,timer-dt)
@@ -102,13 +109,15 @@ func _process(dt: float) -> void:
 
 func avatar(actor) -> Rect2:
 	if scene.residents.size() > 2:
-		var step := 49 if wide else 60
+		var step := mini(49 if wide else 60,(196 if wide else 240)/scene.residents.size())
 		return Rect2(10+step*scene.residents.find(actor),9,step-4,56)
-	return Rect2(14 + (99 if actor.child else 0),15,93,48)
+	return Rect2(14 + 99*scene.residents.find(actor),15,93,48)
 
 func card_rect() -> Rect2:
 	var dim := Vector2(574,307) if wide else Vector2(354,462)
-	return Rect2((screen-dim)*0.5,dim)
+	var origin := (screen-dim)*0.5
+	origin.y = maxf(48,origin.y)
+	return Rect2(origin,dim)
 
 func row_rect(i: int) -> Rect2:
 	var origin := card_rect().position
@@ -128,16 +137,45 @@ func thought(actor) -> Vector2:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE and modal_open():
-			open_profile(null)
+		if event.keycode == KEY_ESCAPE:
+			if book.active(): book.close()
+			elif modal_open(): open_profile(null)
+			else: scene.frozen = not scene.frozen
+			ui.queue_redraw()
 		elif event.keycode == KEY_M:
 			toggle_sound()
 		elif event.keycode == KEY_SPACE and not modal_open():
 			scene.frozen = not scene.frozen
 			ui.queue_redraw()
-	# Godot sends a single emulated left click for the primary touch.
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		click(event.position/factor)
+	# Godot forwards primary touches as mouse events. Commit taps only on release.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var p: Vector2 = event.position/factor
+		if event.pressed:
+			pressed_at = p
+			down = true
+			swipe_allowed = not modal_open() and not scene.frozen and p.y > (112 if wide else 160) and p.y < screen.y-63
+		elif down:
+			down = false
+			var delta := p-pressed_at
+			if swipe_allowed and not modal_open() and not scene.frozen and absf(delta.x) >= 55 and absf(delta.x) > absf(delta.y)*1.5:
+				book.finish_tip()
+				scene.diary.seen[0] = true
+				scene.visit(posmod(scene.room-int(signf(delta.x)),scene.PLACES.size()))
+				scene.save_game()
+				timer = 0
+				ui.queue_redraw()
+			elif delta.length() < 18:
+				click(p)
+
+func book_button() -> Rect2:
+	if modal_open(): return Rect2(screen.x/2-67,card_rect().position.y-46,134,41)
+	return Rect2(back_button().end.x+7,back_button().position.y,44,40)
+
+func nest_button() -> Rect2:
+	return Rect2(back_button().end.x+58,back_button().position.y,95,40)
+
+func menu_button() -> Rect2:
+	return Rect2(screen/2-Vector2(103,27),Vector2(206,54))
 
 func toggle_sound() -> void:
 	scene.sounds.enabled = not scene.sounds.enabled
@@ -147,6 +185,16 @@ func toggle_sound() -> void:
 
 func click(p: Vector2) -> void:
 	ui.queue_redraw()
+	book.finish_tip()
+	if not scene.frozen and book.view != Book.View.GUIDE and book_button().has_point(p):
+		book.show_help()
+		return
+	if book.active():
+		book.click(p)
+		return
+	if not modal_open() and not scene.frozen and nest_button().has_point(p):
+		book.open(Book.View.NEST)
+		return
 	if modal_open():
 		var card := card_rect()
 		if not card.has_point(p) or p.distance_to(card.position+Vector2(card.size.x-28,28)) < 25:
@@ -178,10 +226,13 @@ func click(p: Vector2) -> void:
 		toggle_sound()
 		return
 	if scene.frozen:
+		if menu_button().has_point(p):
+			scene.return_home.emit()
+			return
 		scene.frozen = false
 		return
 	for animal in scene.here():
-		if wants_cleaning(animal) and p.distance_to(thought(animal)) < 28:
+		if animal.angry <= 0 and wants_cleaning(animal) and p.distance_to(thought(animal)) < 28:
 			daily.open(self,2,animal)
 			daily.select_mess()
 			return
@@ -206,10 +257,13 @@ func click(p: Vector2) -> void:
 		scene.tend()
 		return
 	for animal in scene.residents:
-		if avatar(animal).has_point(p) or (animal.room == scene.room and animal.wish() >= 0 and p.distance_to(thought(animal)) < 28):
+		if avatar(animal).has_point(p) or (animal.room == scene.room and (animal.wish() >= 0 or animal.angry > 0) and p.distance_to(thought(animal)) < 28):
 			open_profile(animal)
 			return
 	var world: Vector2 = scene.to_local(p*factor)
+	if scene.room == 0 and not scene.diary.egg.is_empty() and world.distance_to(scene.nest_position()) < 95*scene.unit:
+		book.open(Book.View.NEST)
+		return
 	if scene.room == 1 and scene.family.growing() and world.distance_to(scene.seed_position()) < 80*scene.unit:
 		panel = Page.FAMILY
 		focus = 3
@@ -225,6 +279,7 @@ func click(p: Vector2) -> void:
 	if world.distance_to(scene.bowl-Vector2(0,40)*scene.unit) < reach:
 		if scene.rituals.performer != null:
 			return
+		scene.diary.seen[2] = true
 		scene.strike(null,0)
 		for animal in scene.here():
 			if animal.care == -1 and animal.mood not in [Lumi.Mood.SLEEP,Lumi.Mood.SNACK]:
@@ -297,9 +352,31 @@ func icon(index: int, center: Vector2, width: float, alpha := 1.0) -> void:
 	ui.draw_texture_rect_region(ICONS,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),src,Color(1,1,1,alpha))
 
 func paint() -> void:
-	for gesture in gestures:
-		if gesture.visible:
-			gesture.hide()
+	for gesture in gestures: gesture.hide()
+	if book.active():
+		book.paint()
+	else:
+		paint_game()
+	if scene.frozen:
+		book.tag(menu_button(),"Zum Hauptmenü")
+		return
+	if book.view != Book.View.GUIDE:
+		var r := book_button()
+		box(r,18,CREAM,GOLD,true)
+		book.sprite(6,r.position+Vector2(22,20),34)
+		if modal_open(): label("Almanach",r.position+Vector2(45,26),14,PINE,true)
+	if not modal_open():
+		var r := nest_button()
+		box(r,18,CREAM,GOLD,true)
+		book.sprite(7,r.position+Vector2(21,19),34)
+		if scene.diary.egg.is_empty():
+			icon(6,r.position+Vector2(54,19),20)
+			label(str(scene.diary.points),r.position+Vector2(76,25),14,PINE,true,true)
+		else:
+			label("%d s" % ceili(scene.Diary.DURATION-scene.diary.egg.age),r.position+Vector2(65,25),14,PINE,true,true)
+		book.paint_tip()
+
+func paint_game() -> void:
 	if panel == Page.DAILY:
 		daily.paint()
 		return
@@ -314,11 +391,11 @@ func paint() -> void:
 		box(rect,24,CREAM if actor.room == scene.room else Color("dedbc4"),GOLD,true)
 		var pos := rect.position
 		if scene.residents.size() > 2:
-			portrait(actor.display_name,rect.get_center()-Vector2(0,8),35)
-			label(actor.display_name,rect.get_center()+Vector2(0,20),12,PINE,true,true)
+			portrait(actor.display_name,rect.get_center()-Vector2(0,8),minf(35,rect.size.x))
+			label(actor.display_name.left(3) if rect.size.x < 41 else actor.display_name,rect.get_center()+Vector2(0,20),10,PINE,true,true)
 		else:
 			portrait(actor.display_name,pos+Vector2(24,24),43)
-			label(actor.display_name,pos+Vector2(48,20),16,PINE,true)
+			label(actor.display_name,pos+Vector2(46,20),12 if actor.display_name.length()>4 else 16,PINE,true)
 			icon(5,pos+Vector2(55,33),16)
 			label(str(mini(999,actor.hearts)), pos+Vector2(65,38),12,PINE,true)
 		if actor.room == scene.room:
@@ -346,7 +423,7 @@ func paint() -> void:
 		banner(message,message_icon)
 
 func wants_cleaning(actor) -> bool:
-	return scene.house.dirt[scene.room] != 0 and fmod(scene.time,8.0) < 2.5 and actor.care < 0 and actor.expression < 0 and actor.mood not in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP]
+	return actor.bothered(scene.house.cleanliness(scene.room)) and (actor.frustration > 0.38 or fmod(scene.time,8.0) < 2.5) and actor.care < 0 and actor.expression < 0 and actor.mood not in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP]
 
 func paint_thought(actor) -> void:
 	if actor in scene.pair:
@@ -383,6 +460,9 @@ func paint_thought(actor) -> void:
 		for i in 3:
 			var u := fposmod(t+i/3.0,1.0)
 			icon(5,p+Vector2(23*sin(i*3+u*5),27-u*51),16+10*u,sin(PI*u))
+	elif actor.angry > 0 and actor.care < 0:
+		box(Rect2(p-Vector2(36,16),Vector2(72,32)),15,CREAM,GOLD,true)
+		label("Ruhe",p+Vector2(0,5),14,PINE,true,true)
 	elif wants_cleaning(actor):
 		box(Rect2(p-Vector2(24,24),Vector2(48,48)),24,CREAM,GOLD,true)
 		item(3,p,37)
@@ -441,7 +521,7 @@ func paint_profile() -> void:
 	var pos := card_rect().position
 	var id := int(selected.child)
 	portrait(selected.display_name,pos+Vector2(51,48),78)
-	label(selected.display_name,pos+Vector2(97,46),28,PINE,true)
+	label(selected.display_name,pos+Vector2(97,46),21 if selected.display_name.length()>4 else 28,PINE,true)
 	label("Jungtier" if id else "Erwachsen",pos+Vector2(98,66),14,MOSS)
 	var album := album_button()
 	box(album,16,MOSS)
@@ -454,6 +534,8 @@ func paint_profile() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,blurb.size.x,14,-1,PINE)
 	var wish: int = selected.wish()
 	var words: String = Lumi.WISHES[wish] if wish >= 0 else selected.activity()
+	var advice: String = selected.advice(scene.house.cleanliness(scene.room))
+	if advice != "": words = advice
 	if selected in scene.pair:
 		words = "Zeit zum Kuscheln"
 	elif selected == scene.rituals.witness:
@@ -640,6 +722,10 @@ func panel_input(p: Vector2) -> void:
 	if panel in [Page.HOME,Page.PLACES,Page.FAMILY]:
 		for i in 3:
 			if page_tab(i).has_point(p):
+				if i == 2 and scene.diary.founder != "":
+					open_profile(null)
+					book.open(Book.View.NEST)
+					return
 				panel = [Page.PLACES,Page.HOME,Page.FAMILY][i]
 				return
 	if panel == Page.FAMILY:
@@ -691,6 +777,7 @@ func panel_input(p: Vector2) -> void:
 			return
 
 func demonstrate(value: int) -> void:
+	scene.diary.seen[2] = true
 	var now := Time.get_ticks_msec()
 	if not notes.is_empty():
 		delays.append(snappedf(clampf((now-last_press)/1000.0,0.35,1.3),0.05))
@@ -875,6 +962,11 @@ func has_feedback(side := 0) -> bool:
 	return false
 
 func portrait(who: String, center: Vector2, width: float) -> void:
+	var live = scene.member(who)
+	if live != null and not live.genes.is_empty():
+		var cell := Family.face(live.genes)
+		ui.draw_texture_rect_region(Family.ART,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),Rect2(cell%3*418+2,cell/3*418+2,413,401))
+		return
 	if who in ["Lio","Pip"]:
 		icon(int(who == "Pip"),center,width)
 		return

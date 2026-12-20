@@ -1,0 +1,97 @@
+extends RefCounted
+
+const Family = preload("res://family.gd")
+const H = preload("res://household.gd")
+const ART = preload("res://art/stories.png")
+const PRICE := 5
+const DURATION := 45.0
+const LIMIT := 6
+const NAMES := ["Fini","Taro","Nela","Kimi","Lumi","Oli","Yori","Mila"]
+const FIELDS := ["founder","colors","members","egg","points","events","rewards","seen"]
+var founder := ""
+var colors := []
+var members := []
+var egg := {}
+var points := 0
+var events := []
+var rewards := {}
+var seen := {}
+
+func restore(data: ConfigFile) -> void:
+	for key in FIELDS: set(key,data.get_value("diary",key,get(key)))
+
+func save(data: ConfigFile) -> void:
+	for key in FIELDS: data.set_value("diary",key,get(key))
+	data.set_value("diary","time",Time.get_unix_time_from_system())
+
+func note(words: String) -> void:
+	if not events.is_empty() and events[0] == words: return
+	events.push_front(words)
+
+func milestone(key: String, words: String, score := 1) -> void:
+	if rewards.has(key): return
+	rewards[key] = true
+	points += score
+	note(words+"  +%d" % score)
+
+func lesson(who: String, index: int, source: String) -> void:
+	if source == who: return
+	var teacher := "dir" if source == "Dir" else source
+	milestone(who+"/"+str(index),who+" lernt von "+teacher+" · "+H.SKILLS[index])
+
+func full() -> bool:
+	# Leave room for Miri and Juna in imported families.
+	return members.size() >= (LIMIT-4 if founder.is_empty() else LIMIT-1)
+
+func next_name() -> String:
+	for who in NAMES:
+		if who != founder and not members.any(func(m): return m.who == who):
+			return who
+	return ""
+
+func invite() -> Dictionary:
+	if founder.is_empty() or full() or partner() != "" or not egg.is_empty(): return {}
+	var guest := {"who":next_name(),"genes":["Ak","gg"],"adult":true}
+	members.append(guest)
+	note(guest.who+" ist eingezogen.")
+	return guest
+
+func partner() -> String:
+	for m in members:
+		if m.get("adult",false): return m.who
+	return ""
+
+func begin(scene, capsule := false) -> bool:
+	if not egg.is_empty() or full(): return false
+	var genes: Array
+	if capsule:
+		if partner() == "" or scene.berries < 1: return false
+		genes = Family.inherit(colors,scene.member(partner()).genes)
+		scene.berries -= 1
+	else:
+		if points < PRICE: return false
+		points -= PRICE
+		genes = Family.inherit(Family.PARENTS[0],Family.PARENTS[1])
+	egg = {"who":next_name(),"genes":genes,"capsule":capsule,"age":0.0}
+	seen[10] = true
+	if scene.save_game() != OK:
+		if capsule: scene.berries += 1
+		else: points += PRICE
+		egg = {}
+		return false
+	return true
+
+func tick(scene, dt: float) -> void:
+	if egg.is_empty(): return
+	egg.age += dt
+	if egg.age < DURATION: return
+	var hatch := egg
+	egg = {}
+	members.append(hatch)
+	var baby = scene.add_relative(hatch,false)
+	var origin := " aus dem Ei geschlüpft."
+	if hatch.capsule: origin = " · Kind von "+founder+" und "+partner()
+	note(hatch.who+origin)
+	scene.refresh_rooms()
+	scene.controls.show_message(hatch.who+" schlüpft · "+scene.PLACES[baby.room],5,5)
+	scene.save_game()

@@ -90,7 +90,10 @@ func request(actor, action: int, slot: int, crop: int) -> String:
 	var reason := problem(place,action,slot,crop)
 	var who: String = actor.display_name
 	if reason != "": return reason
-	if actor.refusal > 0: return who+" braucht noch Zeit"
+	if actor.refusal > 0 or actor.angry > 0 or actor.frustration > 0.62 and action != CLEAN_UP:
+		actor.push_back()
+		actor.refusal = maxf(4,actor.refusal)
+		return who+" braucht noch Zeit"
 	if not actor.pending.is_empty(): return who+" denkt noch darüber nach"
 	var index := skill(action,slot)
 	if actor.practice(index) == 0:
@@ -106,6 +109,7 @@ func request(actor, action: int, slot: int, crop: int) -> String:
 	var interest: float = actor.sociability if action == CLEAN_UP else actor.curiosity
 	if action == COOK and slot == actor.favorite_dish(): interest = 1.0
 	if randf() > minf(0.98,0.44+interest*0.32+actor.practice(index)*0.07):
+		actor.push_back()
 		actor.refusal = 12
 		actor.look_time = 1.2
 		return who+" möchte lieber spielen"
@@ -115,6 +119,7 @@ func start(place: int, action: int, slot: int, crop := 0, worker = null) -> Stri
 	var reason := problem(place,action,slot,crop)
 	if reason != "": return reason
 	if action == BUILD:
+		scene.diary.milestone("build","Erstes Hochbeet gebaut")
 		wood -= 2
 		beds[slot].built = true
 		scene.save_game()
@@ -176,6 +181,7 @@ func finish(place: int) -> void:
 		var chance: float = (0.12+0.12*i)/(1+actor.practice(index))
 		if randf() < chance:
 			var step: String = STEPS[i].pick_random()
+			actor.frustration = minf(1,actor.frustration+0.45)
 			actor.learn(index,source,0.4)
 			actor.practice_log[index].retry = step
 			result = actor.display_name+" übt noch · "+step
@@ -197,13 +203,15 @@ func finish(place: int) -> void:
 					0: scene.berries += 2
 					1: carrots += 2
 					2: herbs += 2
+				scene.diary.milestone("crop/"+str(crop),CROPS[crop]+" geerntet")
 				beds[i].merge({"crop":-1,"water":0.0,"growth":0.0},true)
 				mess(place,0)
 				result = "Ernte · 2 "+CROPS[crop]+" und Saatgut"
 			CLEAN_UP:
 				dirt[place] &= ~(1 << i)
 				for local in scene.occupants(place):
-					local.joy = minf(1,local.joy+0.16)
+					if actor != local: local.joy = minf(1,local.joy+0.09)
+					local.frustration = maxf(0,local.frustration-0.26)
 				result = "Sauberkeit · %d %%" % cleanliness(place)
 			COOK:
 				if i == 2:
@@ -211,12 +219,15 @@ func finish(place: int) -> void:
 					herbs -= 1
 				else:
 					scene.berries -= i+1
+				scene.diary.milestone("meal/"+str(i),RECIPES[i]+" gekocht")
 				pantry[i] += 2
 				mess(place,1)
 				result = RECIPES[i]+" fertig · 2 Portionen"
 				for local in scene.occupants(place):
 					if local.hunger > 0.3 and local.mood != local.Mood.SLEEP:
 						serve(local,i)
+						if actor != null and actor != local:
+							scene.diary.note(actor.display_name+" teilt mit "+local.display_name+" · "+RECIPES[i])
 		if actor != null:
 			actor.learn(index,source,1.0)
 			if j.action == COOK: actor.practice_log[index].erase("retry")
@@ -257,7 +268,7 @@ func try_help(actor) -> void:
 		if dirt[place] & (1 << i): actions.append([CLEAN_UP,i])
 	for task in actions:
 		var level: float = actor.practice(skill(task[0],task[1]))
-		if level < 1 or randf() > minf(0.95,level*0.21): continue
+		if level < 1 or randf() > minf(0.95,level*0.21*(0.5+actor.hygiene if task[0] == CLEAN_UP else 1.0)): continue
 		var crop := seeds.find(seeds.max())
 		if problem(place,task[0],task[1],crop) == "":
 			start(place,task[0],task[1],crop,actor)
@@ -280,6 +291,7 @@ func tick(dt: float) -> void:
 				watcher.facing = signf(point.x-watcher.position.x)
 		if j.worker != null:
 			if j.worker.moving: continue
+			j.worker.exert(dt*(1.3 if j.action == CLEAN_UP else 1.0))
 			j.worker.expression = 6 if fmod(j.elapsed,0.9) < 0.55 else 2
 			j.worker.facing = signf(point.x-j.worker.position.x)
 		j.elapsed += dt

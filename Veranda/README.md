@@ -1,14 +1,35 @@
 # Motocu · Auf der Veranda
 
-Lio mit grünen Blattohren und Pip mit goldenen Ohren leben auf der Baumhausveranda. Die Szene beginnt von selbst. Wer eine Weile zusieht, kann beobachten, wann die beiden einander antworten, wann sie den Schmetterling verfolgen und wie sie sich nach dem Spielen ausruhen.
+In Motocu gründest du deine eigene Moosflaum-Familie. Du kannst einen Flaum gestalten, ihm etwas zeigen und zusehen, wie er selbst Entscheidungen trifft. Wer bereits mit Lio und Pip gespielt hat, findet seine Familie auf dem ersten Platz im Hauptmenü.
 
 [Roadmap für die nächsten Versionen](../ROADMAP.md)
 
 ## Spielen
 
-[Android-Spiel 0.7.0 herunterladen](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+[Android-Spiel 0.8.0 herunterladen](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
 
-### Mit 0.7.0 vom Hochbeet zur ersten Suppe
+### In 0.8.0 die erste Familie gründen
+
+1. Wähle im Hauptmenü einen freien der drei Plätze. Gib deinem Flaum einen Namen mit bis zu sechs Buchstaben und wähle Fell und Blattohren. **Los geht’s** startet die Familie. Auf dem Startbildschirm siehst du die zuletzt gespeicherte Zeit und die Porträts deiner Flaums.
+2. Wische nach links oder rechts über die Szene, um die Veranda, die Baumstube, den Garten und die Lichtung zu besuchen. **Orte** und der Zurück-Pfeil funktionieren weiterhin. Über **Pause → Zum Hauptmenü** speicherst du und wechselst die Familie. Sind alle Plätze belegt, fragt das Spiel vor dem Ersetzen nach.
+3. Das **Buch** neben dem Pfeil öffnet den Almanach. Zwölf Bildkacheln erklären die Spielwelt. In einem geöffneten Menü führt das Buch direkt zum passenden Thema. **Zeig es mir** spielt eine kurze Geste vor. Die Vorschau verändert weder Vorräte noch Spielzeit. Die kleinen Tipps in der Szene verschwinden von selbst oder mit einem Tipp.
+4. Über **Nest → Familienalbum** findest du die Geschichte deiner Familie. Ein Tipp auf ein Porträt öffnet den Steckbrief. Das persönliche Album zeigt Rituale und Übungsgrad.
+
+### Das erste Ei verdienen
+
+Für einen erfüllten Wunsch erhältst du einen Stern und ein Herz. Wenn ein Flaum zum ersten Mal eine Fertigkeit von dir oder einem anderen Flaum lernt, gibt es einen Stern. Auch Meilensteine wie die erste Erdbeerernte und der Bau des ersten Hochbeets zählen. Sterne sind Fortschrittspunkte, die Herzen bleiben für die Einrichtung erhalten.
+
+Ein möglicher Weg mit einem einzigen Flaum führt über den ersten Hungerwunsch, die erste Ernte im Garten und das erste Hochbeet. Zeige deinem Flaum dann das Säen und anschließend das Fegen. Achte darauf, dass er anwesend ist und zuschaut.
+
+Öffne das **Nest** neben dem Buch und wähle **Ei · 5 Punkte**. Auf der Veranda wackelt das Ei, die Schale bricht auf und nach **45 aktiven Spielsekunden** schlüpft der Nachwuchs. Wenn du liest, pausierst oder eine andere Familie spielst, ruht die Brut. Solange das Nest belegt ist, bleiben deine Punkte erhalten.
+
+In einer selbst gegründeten Familie kannst du über das Nest auch einen erwachsenen Gast einladen. Mit einer Beere lässt sich danach eine Samenkapsel beider Erwachsener anlegen. Das Junge erbt Fell und Ohren. Ein Punkte-Ei braucht keine Eltern. Die Familie kann bis zu sechs Bewohner haben. In einer übernommenen Familie sind die Plätze für Miri und Juna reserviert.
+
+### Wie sich die Flaums fühlen
+
+Beim Anbauen, Kochen und Putzen bekommt der arbeitende Flaum mehr Hunger und verliert etwas Spielspaß und Nähe. Zuschauen kostet keine zusätzliche Kraft. Wer sehr auf Sauberkeit achtet, reagiert schon auf wenige Krümel. Hängende Blattohren und Tränen zeigen Traurigkeit, verschränkte Arme zeigen Frust. Wer wiederholt drängt, kann einen wütenden Flaum erleben. Gib ihm kurz Ruhe. Ein Tipp auf den Flaum zeigt, was ihm helfen kann.
+
+### Vom Hochbeet zur ersten Suppe
 
 1. Öffne auf der Veranda **Alltag → Beete** und baue mit den beiden Holzstücken ein Hochbeet. Wähle die Möhren aus und tippe auf **Säen**. Die anwesenden Moosflaums können dabei zuschauen. Ein Symbol mit der Gießkanne zeigt trockene Erde an.
 2. Tippe auf **Gießen** oder lass es regnen. Während das Beet wächst, kannst du über **Orte → Lichtung** beim Eichhörnchen Holz und Samen **Sammeln**. Nach 20 Spielsekunden liegt dort neuer Nachschub bereit.
@@ -20,7 +41,7 @@ Lio mit grünen Blattohren und Pip mit goldenen Ohren leben auf der Baumhausvera
 
 Unter **Alltag → Wissen** oder **Album → Fertigkeiten** findest du Übungsgrad, Vorbild und Lieblingsessen für jedes Familienmitglied. Nach drei aktiven Minuten ohne Übung sinkt die Sicherheit allmählich. Gelernte Rezepte und Rituale bleiben bekannt. Mit **Alltag → Kleidung** kombinierst du für jeden Bewohner Hut oder Mütze mit einer Fliege oder einem Halstuch.
 
-### Die Familie wächst
+### Mit Lio und Pip aus einer früheren Version weiterspielen
 
 1. Tippe auf **Orte** oben rechts in der Spielleiste. Öffne **Familie** und wähle **Miri einladen**. Miri ist Pips Mutter und zieht im Garten ein, sofern dort Platz ist.
 2. Ernte im Garten eine Beere. Öffne wieder **Familie** und wähle **Kapsel pflanzen**. Die Kapsel steht am Fenster der Baumstube.
@@ -28,7 +49,7 @@ Unter **Alltag → Wissen** oder **Album → Fertigkeiten** findest du Übungsgr
 4. Tippe die reife Kapsel an oder öffne **Familie** und wähle **Juna schlüpfen lassen**. Hat die Stube keinen Platz, zieht Juna am nächsten freien Ort ein. Eine Blüte am Ohr hilft dir, sie zu erkennen.
 5. Tippe die Familienmitglieder im Stammbaum an. Bei den Eltern siehst du die verfügbaren Varianten, bei den Kindern die sichtbaren Farben und die Beiträge beider Eltern. Über **Besuchen** öffnest du den jeweiligen Steckbrief.
 
-Diese Version hat eine Familie mit vier möglichen Bewohnern. Pip hat festgelegte Merkmale. Bei Juna wählt das Spiel beim Pflanzen für jedes Merkmal unabhängig je eine Variante von Lio und Miri aus und speichert sie sofort. Fell und Ohren können zusammen vier Farbkombinationen ergeben. Die Regeln in `family.gd` folgen dem [Genpool-Konzept](../Spielkonzept.md). Die Reihenfolge der Varianten steht für Lio und Miri. Ein Neustart erhält die Auswahl. Rituale lernt ein Junges durch Beobachtung.
+Pip hat festgelegte Merkmale. Bei Juna wählt das Spiel beim Pflanzen für jedes Merkmal unabhängig je eine Variante von Lio und Miri aus und speichert sie sofort. Fell und Ohren können zusammen vier Farbkombinationen ergeben. Die Regeln in `family.gd` folgen dem [Genpool-Konzept](../Spielkonzept.md). Die Reihenfolge der Varianten steht für Lio und Miri. Ein Neustart erhält die Auswahl. Rituale lernt ein Junges durch Beobachtung.
 
 Gemeinsames Kuscheln erhöht die Nähe und stärkt die Beziehung der beiden anwesenden Moosflaums. Das Spiel merkt sich die gemeinsamen Kuschelmomente für jedes Paar. Wer Nähe sucht, bevorzugt vertraute Familienmitglieder. Bewohner können sich auf alle vier Orte aufteilen. Gleichzeitige Rituale in verschiedenen Zimmern sind noch nicht möglich.
 
@@ -74,7 +95,7 @@ Rechts oben schaltest du den Ton ein oder pausierst das Spiel. An der Tastatur f
 
 ### Spielstand
 
-Das Spiel übernimmt die Herzen aus 0.2.0. Es speichert Familienmitglieder, Erbanlagen, Beziehungen, Aufenthaltsorte, Garten, Schwierigkeitsgrad, Fitness, Bedürfnisse, Herzen, Vorlieben, Rituale, Lob, gemeinsame Kuschelmomente, Wetter, Einrichtung, Hochbeete, Zutaten, Holz, Sauberkeit, Übungsstände, Kleidung und Ton lokal in `user://friendship.cfg`. Gespeichert wird bei wichtigen Aktionen, etwa alle zehn Spielsekunden und beim Wechsel in den Hintergrund. Angefangene Bewegungen, laufende Aufgaben und das Zeitfenster zum Loben werden beim Neustart nicht fortgesetzt. Während der Abwesenheit sinken keine Werte. Im Browser hängt die Aufbewahrung der Daten vom verwendeten Browserprofil und der Adresse ab.
+Das Spiel übernimmt die Herzen aus 0.2.0. Es speichert Familienmitglieder, Erbanlagen, Beziehungen, Aufenthaltsorte, Garten, Schwierigkeitsgrad, Fitness, Bedürfnisse, Herzen, Vorlieben, Rituale, Lob, gemeinsame Kuschelmomente, Wetter, Einrichtung, Hochbeete, Zutaten, Holz, Sauberkeit, Übungsstände, Kleidung und Ton lokal. Platz 1 verwendet weiterhin `user://friendship.cfg`. Für Platz 2 und 3 gibt es `user://family2.cfg` und `user://family3.cfg`. Jede Datei enthält auch die Fortschrittspunkte, Brut, Gefühle, gesehenen Hinweise und Einträge im Familienalbum. Gespeichert wird bei wichtigen Aktionen, etwa alle zehn Spielsekunden und beim Wechsel in den Hintergrund. Angefangene Bewegungen, laufende Aufgaben und das Zeitfenster zum Loben werden beim Neustart nicht fortgesetzt. Während der Abwesenheit sinken keine Werte. Im Browser hängt die Aufbewahrung der Daten vom verwendeten Browserprofil und der Adresse ab.
 
 ## Weitere Möglichkeiten zum Starten
 
@@ -105,13 +126,13 @@ python3 offline.py
 python3 -m http.server 8765 --directory build --bind 127.0.0.1
 ```
 
-Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Die Alltagstests prüfen Ortswahl in beiden Formaten, Tiefenstaffelung, Gießen bei Regen, Erntemengen, lokales Lernen, aufgeschobene Aufgaben, eigenständiges Putzen und den Neustart. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
+Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Die Alltagstests prüfen Ortswahl in beiden Formaten, Tiefenstaffelung, Gießen bei Regen, Erntemengen, lokales Lernen, aufgeschobene Aufgaben, eigenständiges Putzen und den Neustart. Die Tests für 0.8.0 simulieren außerdem das Gründen, Laden und sichere Wechseln von Familien, Wischgesten, kontextbezogene Hilfe, die Brut über einen Neustart hinweg, Vererbung in selbst gegründeten Familien, unterschiedliche Hygienevorlieben und die Auswirkungen der Arbeit. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
 
 [Godot-Lizenz](Godot-LICENSE.txt) · [Drittanbieterhinweise](Godot-COPYRIGHT.txt)
 
 ## APK für Android erstellen
 
-Das Android-Profil erzeugt die Testversion 0.7.0 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
+Das Android-Profil erzeugt die Testversion 0.8.0 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
 
 Für die Signatur einen eigenen Keystore außerhalb des Projekts verwenden. Die Umgebungsvariablen `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` und `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` sicher bereitstellen. Updates über eine vorhandene Installation brauchen denselben Signaturschlüssel.
 
@@ -120,7 +141,7 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --import
 godot --headless --export-release Android
-apksigner verify --verbose build/Motocu-0.7.0.apk
+apksigner verify --verbose build/Motocu-0.8.0.apk
 ```
 
 Die signierte Test-APK liegt im Ordner `build/` im Stammverzeichnis des Repositorys. Lokale Exporte in `Veranda/build/` und Signaturschlüssel bleiben außerhalb der Versionsverwaltung.

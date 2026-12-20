@@ -10,8 +10,12 @@ const Sounds = preload("res://sounds.gd")
 var time := 0.0
 var size := Vector2.ZERO
 var tall := false
-var lio := Lumi.new()
-var pip := Lumi.new()
+signal return_home
+const Slots = preload("res://slots.gd")
+const Diary = preload("res://diary.gd")
+var diary := Diary.new()
+var lio: Lumi
+var pip: Lumi
 var residents: Array = []
 const Family = preload("res://family.gd")
 var family := Family.new()
@@ -45,6 +49,21 @@ func place_actor(animal,place: int) -> void:
 		animal.side = -present[0].side
 	animal.facing = -animal.side
 
+func add_relative(record: Dictionary, load_saved: bool):
+	var animal := Lumi.new()
+	animal.setup(not record.get("adult",false),null)
+	animal.room = 0 if animal.child else 2
+	animal.configure_member(record.who,record.genes,true)
+	if pip == null and animal.child: pip = animal
+	animal.next_trip = time+35
+	add_resident(animal,load_saved)
+	if not load_saved:
+		animal.height = animal.stature*unit
+		animal.position = home(animal)
+		animal.start(Lumi.Mood.WATCH,animal.position,2.0)
+		refresh_rooms()
+	return animal
+
 func new_member(who: String, load_saved: bool) -> void:
 	var animal := Lumi.new()
 	animal.setup(who == "Juna",null)
@@ -58,6 +77,7 @@ func new_member(who: String, load_saved: bool) -> void:
 		animal.start(Lumi.Mood.WATCH,instrument(animal),2.5)
 		visit(animal.room)
 		controls.open_profile(null)
+		diary.note(who+(" ist eingezogen." if who == "Miri" else " ist aus der Kapsel geschlüpft."))
 		controls.show_message("Willkommen, " + who + "!",5,4.0)
 		save_game()
 
@@ -166,7 +186,7 @@ func companion(actor):
 	return best
 
 func travel(actor) -> void:
-	if not actor.pending.is_empty() or time < actor.next_trip or actor.care >= 0 or actor.expression >= 0 or actor.moving or actor.praise_time > 0:
+	if actor.angry > 0 or not actor.pending.is_empty() or time < actor.next_trip or actor.care >= 0 or actor.expression >= 0 or actor.moving or actor.praise_time > 0:
 		return
 	if actor.mood in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP,Lumi.Mood.SNACK]:
 		return
@@ -215,6 +235,7 @@ func tend() -> void:
 		return
 	if growth >= 1:
 		berries += 1
+		diary.milestone("garden","Erste Erdbeerernte")
 		growth = 0
 		house.mess(2,0)
 		controls.show_message("Ernte  +1  ·  Vorrat  %d" % berries,2)
@@ -232,7 +253,8 @@ func expand_garden() -> void:
 		save_game()
 		queue_redraw()
 
-func save_game() -> void:
+func save_game() -> Error:
+	diary.save(saved_game)
 	house.save(saved_game)
 	family.save(saved_game)
 	saved_game.set_value("home","previous",previous)
@@ -245,9 +267,11 @@ func save_game() -> void:
 	saved_game.set_value("home","hugs",hugs)
 	saved_game.set_value("home","sound",sounds.enabled)
 	saved_game.set_value("home","weather",weather)
-	if saved_game.save(save_path) != OK:
+	var result := Slots.write(saved_game,save_path)
+	if result != OK:
 		push_warning("Der Spielstand konnte nicht gespeichert werden.")
 	next_save = time + 10
+	return result
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_APPLICATION_FOCUS_OUT] and is_node_ready():
@@ -273,7 +297,7 @@ func can_hug() -> bool:
 	return local.size() == 2 and rituals.performer == null and rituals.ready_to_try(local[0]) and rituals.ready_to_try(local[1])
 
 func painted_hug() -> bool:
-	return cuddling and hug_time > 0 and lio in pair and pip in pair
+	return diary.founder.is_empty() and cuddling and hug_time > 0 and lio in pair and pip in pair
 
 func begin_hug() -> void:
 	if not can_hug():
@@ -312,12 +336,16 @@ func end_hug(completed: bool) -> void:
 	if completed:
 		hugs += 1
 		family.bond(pair[0],pair[1])
+		diary.milestone("hug/"+family.key(pair[0],pair[1]),pair[0].display_name+" kuschelt mit "+pair[1].display_name)
 		if pair[0].room == room:
 			controls.show_message(pair[0].display_name+" und "+pair[1].display_name+" kuscheln",5)
 		save_game()
 	pair = []
 
 func remember(actor, need: int, fulfilled: bool) -> void:
+	if fulfilled:
+		diary.points += 1
+	diary.note("Du · "+actor.display_name+" · "+Lumi.ACTIONS[need]+("  +1" if fulfilled else ""))
 	if not actor.child and family.nurture(6.0):
 		controls.show_message("Die Samenkapsel ist bereit!",7,4.0)
 		save_game()
@@ -331,6 +359,10 @@ func remember(actor, need: int, fulfilled: bool) -> void:
 	sounds.play_note(1 if fulfilled else 0)
 
 func offer(need: int, animal) -> bool:
+	if animal.angry > 0 and need in [Lumi.Need.SPORT,Lumi.Need.PLAY]:
+		controls.open_profile(null)
+		controls.show_message(animal.display_name+" möchte kurz Ruhe.",3)
+		return false
 	if not frozen and need == Lumi.Need.SPORT and animal.care == -1 and animal.mood != Lumi.Mood.TRAIN and not animal.fit_to_train():
 		animal.train_later = true
 		controls.open_profile(null)
@@ -373,15 +405,24 @@ func _ready() -> void:
 		sounds.enabled = saved_game.get_value("home","sound",false)
 	add_child(house)
 	add_child(rituals)
-	lio.setup(false,pip)
-	pip.setup(true,lio)
 	family.restore(saved_game,hugs)
-	add_resident(lio,true)
-	add_resident(pip,true)
-	if family.invited:
-		new_member("Miri",true)
-	if family.born:
-		new_member("Juna",true)
+	diary.restore(saved_game)
+	lio = Lumi.new()
+	if diary.founder.is_empty():
+		pip = Lumi.new()
+		lio.setup(false,pip)
+		pip.setup(true,lio)
+		add_resident(lio,true)
+		add_resident(pip,true)
+		if family.invited: new_member("Miri",true)
+		if family.born: new_member("Juna",true)
+	else:
+		lio.setup(false,null)
+		lio.configure_member(diary.founder,diary.colors,true)
+		add_resident(lio,true)
+		if diary.events.is_empty(): diary.note(diary.founder+" gründet ein Zuhause.")
+	for record in diary.members:
+		add_relative(record,true)
 	add_child(furniture)
 	furniture.draw.connect(draw_furniture)
 	add_child(fruit)
@@ -507,6 +548,7 @@ func _process(dt: float) -> void:
 		return
 	dt = minf(dt,0.1)
 	time += dt
+	diary.tick(self,dt)
 	hit += dt
 	if family.nurture(dt):
 		save_game()
@@ -543,6 +585,9 @@ func shadow(point: Vector2, width: float, intensity: float) -> void:
 	glow(point,Vector2(width,width*0.25),Color(0.21,0.075,0.018,intensity))
 	glow(point,Vector2(width*0.72,width*0.09),Color(0.22,0.09,0.025,intensity*0.92))
 
+func nest_position() -> Vector2:
+	return size*Vector2(0.5,0.52 if tall else 0.54)
+
 func seed_position() -> Vector2:
 	return size*Vector2(0.5,0.547)
 
@@ -572,6 +617,20 @@ func _draw() -> void:
 		var d := minf(0.17*size.x,123)
 		draw_texture_rect_region(Controls.ICONS,Rect2(pos-Vector2.ONE*d*0.5,Vector2.ONE*d),
 			Rect2(826,830,425,407))
+	if room == 0 and not diary.egg.is_empty():
+		var age: float = diary.egg.age
+		var point := nest_position()
+		var diameter := 190*unit
+		glow(point,Vector2.ONE*diameter*1.6,Color(1,0.89,0.43,0.66))
+		draw_set_transform(point,0.11*sin(age*12)*maxf(0,cos(age*2.7)),Vector2.ONE)
+		var stage := 2 if age > Diary.DURATION*0.68 else 1
+		var nest_art := Diary.ART
+		var source := Rect2(418*stage+2,839,414,412)
+		if diary.egg.capsule:
+			nest_art = Family.ART
+			source.position.y = 2
+		draw_texture_rect_region(nest_art,Rect2(-Vector2.ONE*diameter/2,Vector2.ONE*diameter),source)
+		draw_set_transform(Vector2.ZERO)
 	if room == 1 and family.growing():
 		var origin := seed_position()
 		var index := family.picture("Juna")

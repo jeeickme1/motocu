@@ -41,6 +41,8 @@ func test() -> void:
 	test_sport()
 	test_family()
 	test_household()
+	test_generation()
+	test_feelings()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -433,3 +435,165 @@ func test_household() -> void:
 	check(restored.here().is_empty() and restored.room == 3,"Last departure leaves the camera in place")
 	restored.free()
 	print("Household tests passed" if not failed else "Household tests failed")
+
+func swipe(ui, start: Vector2, end: Vector2) -> void:
+	for pressed in [true,false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.pressed = pressed
+		mouse.position = (start if pressed else end)*ui.factor
+		ui._input(mouse)
+
+func test_generation() -> void:
+	const Menu = preload("res://main.tscn")
+	const Slots = preload("res://slots.gd")
+	var menu := Menu.instantiate()
+	menu.paths = [save_path,save_path+"2",save_path+"3"]
+	root.add_child(menu)
+	check(menu.last == 0 and menu.slots[0].pictures == [3,7],"Old family occupies first slot")
+	menu.click(menu.entry_rect(1).get_center())
+	menu.name_field.text = "Nuri"
+	menu.click(menu.choice(1).get_center())
+	menu.click(menu.choice(2).get_center())
+	menu.click(menu.button(1).get_center())
+	var scene = menu.game
+	var ui = scene.controls
+	var diary = scene.diary
+	var actor = scene.lio
+	var h = scene.house
+	check(scene.residents.size() == 1 and actor.genes == ["kk","Gg"] and actor.chestnut,"One custom founder with chosen genes")
+	check(not diary.begin(scene) and diary.egg.is_empty(),"Cannot spend missing points")
+	check(Slots.create(menu.paths[1],"Ria",false,true) == ERR_ALREADY_EXISTS,"No accidental overwrite")
+	for size in [Vector2(390,844),Vector2(730,368)]:
+		ui.layout(size)
+		var center: Vector2 = ui.screen*0.5
+		swipe(ui,center,center-Vector2(120,12))
+		check(scene.room == 1 and actor.room == 0 and not ui.modal_open(),"Swipe changes view, no tap")
+		swipe(ui,center,center+Vector2(80,115))
+		check(scene.room == 1,"Vertical scroll is not a swipe")
+		swipe(ui,center,center+Vector2(120,12))
+		check(scene.room == 0,"Swipe right")
+		ui.click(ui.daily_button().get_center())
+		ui.click(ui.book_button().get_center())
+		check(ui.book.topic == 3,"Context help on bed")
+		ui.click(ui.book.action(1).get_center())
+		ui.book.tick(0.5)
+		swipe(ui,center,center-Vector2(120,0))
+		advance(scene,2)
+		check(scene.room == 0 and scene.time == 0 and h.wood == 2 and ui.book.demo > 0,"Help is a non-destructive preview")
+		ui.book.close()
+		check(ui.panel == ui.Page.DAILY,"Back to original task")
+		ui.open_profile(null)
+	ui.layout(root.get_visible_rect().size)
+	check(scene.offer(Lumi.Need.FOOD,actor),"Feed single founder")
+	advance(scene,6)
+	check(diary.points == 1 and actor.hearts == 1,"Care gives a separate point")
+	scene.visit(2)
+	scene.tend()
+	scene.visit(0)
+	h.start(0,h.BUILD,0)
+	h.start(0,h.SOW,0,1)
+	advance(scene,3)
+	check(diary.points == 4 and actor.practice(3)>0,"First harvest, construction and teaching")
+	h.start(0,h.CLEAN_UP,0)
+	advance(scene,3)
+	check(diary.points == 5,"First egg reachable alone")
+	ui.click(ui.nest_button().get_center())
+	ui.click(ui.book.action(1).get_center())
+	check(diary.points == 0 and not diary.egg.is_empty() and actor.hearts == 1,"One purchase without spending hearts")
+	var saved: Array = diary.egg.genes.duplicate()
+	diary.points = 5
+	check(not diary.begin(scene) and diary.points == 5,"Occupied nest keeps points")
+	advance(scene,10)
+	var age: float = diary.egg.age
+	ui.click(ui.book_button().get_center())
+	advance(scene,10)
+	check(diary.egg.age == age,"Reading pauses incubation")
+	ui.book.close()
+	menu.show_menu()
+	check(menu.last == 1 and menu.slots[1].title == "Nuri","Continue most recent family")
+	menu.play(0)
+	check(menu.game.diary.egg.is_empty() and menu.game.house.herbs == 1,"Other family unaffected")
+	advance(menu.game,15)
+	menu.show_menu()
+	menu.play(1)
+	scene = menu.game
+	diary = scene.diary
+	check(is_equal_approx(diary.egg.age,age) and diary.egg.genes == saved and diary.seen.has(0),"Per-slot incubation and tutorial memory")
+	advance(scene,36)
+	check(scene.residents.size()==2 and scene.residents[1].genes == saved and diary.egg.is_empty(),"Hatches once after active time")
+	menu.show_menu()
+	menu.play(1)
+	scene = menu.game
+	diary = scene.diary
+	check(scene.residents.size()==2 and diary.points == 5 and diary.egg.is_empty(),"No duplication after restart")
+	check(diary.events.any(func(e): return "geschlüpft" in e),"Hatch recorded")
+	var partner: Dictionary = diary.invite()
+	scene.add_relative(partner,false)
+	scene.berries = 1
+	check(diary.begin(scene,true) and scene.berries==0 and diary.egg.genes[0][0]=="k","Founder passes chestnut to capsule")
+	advance(scene,46)
+	check(scene.residents.size()==4 and diary.egg.is_empty(),"Capsule also works in new family")
+	for i in 2:
+		diary.points = 5
+		check(diary.begin(scene),"Another nest")
+		advance(scene,46)
+	check(diary.full() and scene.residents.size()==6 and not diary.begin(scene),"Maximum household")
+	for member in scene.residents:
+		check(scene.occupants(member.room).size()<=2 and scene.member(member.display_name)==member,"Unique residents and safe capacity")
+	menu.show_menu()
+	menu.play(1)
+	check(menu.game.residents.size()==6,"Large household survives restart")
+	menu.show_menu()
+	menu.click(menu.entry_rect(2).get_center())
+	menu.click(menu.button(1).get_center())
+	menu.show_menu()
+	menu.click(menu.button(1).get_center())
+	menu.click(menu.entry_rect(1).get_center())
+	check(menu.page == menu.View.CONFIRM,"Replacement requires confirmation")
+	menu.click(menu.button(0).get_center())
+	check(menu.slots[1].pictures.size() == 6,"Cancellation keeps family")
+	for path in menu.paths.slice(1): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	menu.free()
+	print("Generation and save tests passed" if not failed else "Generation tests failed")
+
+func test_feelings() -> void:
+	var scene := Scene.instantiate()
+	scene.save_path = save_path+"-feelings"
+	root.add_child(scene)
+	var a = scene.lio
+	var b = scene.pip
+	var h = scene.house
+	h.mess(0,0)
+	a.next_cross = 100
+	b.next_cross = 100
+	a.hygiene = 1.0
+	b.hygiene = 0.25
+	a.affection = 0.8
+	b.affection = 0.8
+	for actor in scene.residents: actor.start(Lumi.Mood.WATCH,actor.position,10)
+	advance(scene,3)
+	check(a.feeling()==1 and b.feeling()==-1 and a.frame==13,"Different responses to same mess")
+	a.push_back()
+	a.push_back()
+	check(a.feeling()==2 and a.refusal>0,"Repeated pressure triggers anger")
+	h.dirt[0] = 0
+	advance(scene,10)
+	check(a.angry == 0 and a.frustration<0.1,"Frustration fades in clean room")
+	a.affection = 0.09
+	a.start(Lumi.Mood.WATCH,a.position,10)
+	advance(scene,1)
+	check(a.feeling()==0 and a.frame==12,"Sad expression when lonely")
+	for actor in scene.residents:
+		actor.start(Lumi.Mood.WATCH,actor.position,10)
+		actor.affection = 0.8
+		actor.joy = 0.8
+		actor.hunger = 0.3
+	h.mess(0,0)
+	h.start(0,h.CLEAN_UP,0,0,a)
+	advance(scene,6)
+	check(a.hunger>b.hunger and a.joy<b.joy and a.affection<b.affection,"Only working resident incurs extra costs")
+	check(b.practice_log[4].source==a.display_name and scene.diary.events.any(func(e): return "Pip lernt von Lio" in e),"Teaching appears in family album")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(scene.save_path))
+	scene.free()
+	print("Emotion tests passed" if not failed else "Emotion tests failed")

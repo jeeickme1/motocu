@@ -80,3 +80,6 @@ func save(data: ConfigFile) -> void:
 		data.set_value("family","seed",genes.Juna)
 		data.set_value("family","progress",progress)
 		data.set_value("family","born",born)
+
+static func face(pair: Array) -> int:
+	return 3 + (3 if fur(pair) == "Kastanie" else 0) + int(ears(pair) == "Gold")

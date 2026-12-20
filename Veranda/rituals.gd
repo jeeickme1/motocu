@@ -24,7 +24,7 @@ func _ready() -> void:
 	scene = get_parent()
 
 func can_watch(actor) -> bool:
-	return not scene.house.busy(actor) and actor.care < 0 and actor.mood not in [actor.Mood.SLEEP,actor.Mood.SNACK,actor.Mood.TRAIN] and not scene.cuddling
+	return actor.angry <= 0 and not scene.house.busy(actor) and actor.care < 0 and actor.mood not in [actor.Mood.SLEEP,actor.Mood.SNACK,actor.Mood.TRAIN] and not scene.cuddling
 
 func ready_to_try(actor) -> bool:
 	return can_watch(actor) and actor.hunger < 0.93 and actor.energy > 0.16
@@ -106,6 +106,7 @@ func finish() -> void:
 	actor.learn(kind,skill.source,1.0)
 	skill.last_slip = slip
 	if slip >= 0:
+		actor.frustration = minf(1,actor.frustration+0.33)
 		skill.errors = skill.get("errors",0) + 1
 	if solo:
 		skill.solo += 1
@@ -189,7 +190,7 @@ func tick(dt: float) -> void:
 				return
 	if weather_event < 0:
 		return
-	var preferred = scene.pip if weather_event == Kind.SUN else scene.lio
+	var preferred = scene.pip if weather_event == Kind.SUN and scene.pip != null else scene.lio
 	var order: Array = scene.residents.duplicate()
 	order.erase(preferred)
 	order.push_front(preferred)
