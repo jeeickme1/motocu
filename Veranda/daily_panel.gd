@@ -20,7 +20,12 @@ func open(parent, page: int, pupil = null) -> void:
 	tab = page
 	actor = pupil
 	if actor == null and scene.here().size(): actor = scene.here()[0]
-	if actor == null and tab >= 3: actor = scene.residents[0]
+	if actor == null and tab >= 3:
+		if scene.residents.is_empty():
+			ui.open_profile(null)
+			ui.book.open(ui.book.View.NEST)
+			return
+		actor = scene.residents[0]
 	choice = 0
 	hint = ""
 
@@ -59,7 +64,7 @@ func options() -> Array:
 	match tab:
 		0: return [[0,4,5],H.CROPS]
 		1: return [[2,6,7],["Obst","Mus","Suppe"]]
-		2: return [[9,3,10],["Fegen","Spülen","Räumen"]]
+		2: return [range(H.MESSES.size()),["Fegen","Spülen","Räumen"]]
 		_: return [[12,13,14,15],["Hut","Mütze","Fliege","Tuch"]]
 
 func action() -> int:
@@ -94,7 +99,9 @@ func paint() -> void:
 		var r := opt(i,menu[0].size())
 		ui.box(r,16,Color("f9dea1") if choice == i else Color("f1e7c9"),ui.GOLD if choice == i else Color.TRANSPARENT)
 		var at := r.get_center()-Vector2(0,10)
-		if i == 0 and tab in [0,1]:
+		if tab == 2:
+			H.draw_mess(ui.ui,i,at,63)
+		elif i == 0 and tab in [0,1]:
 			ui.icon(2,at,57)
 		else:
 			ui.item(menu[0][i],at,minf(65,r.size.x-3))
@@ -240,7 +247,4 @@ func click(p: Vector2) -> void:
 	ui.show_message(result,7,3.0)
 
 func select_mess() -> void:
-	for i in 3:
-		if house.dirt[scene.room] & (1<<i):
-			choice = i
-			return
+	choice = maxi(0,house.first_mess(scene.room))

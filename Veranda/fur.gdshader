@@ -1,5 +1,6 @@
 shader_type canvas_item;
 
+uniform float silver = 0.0;
 uniform float cutoff = 0.1;
 // Positive converts Lio's green leaves to gold, negative converts Pip's gold to green.
 uniform int leaves = 0;
@@ -21,4 +22,5 @@ void fragment() {
 			COLOR.rgb = mix(c, vec3(0.65, 0.73, 0.29)*lightness, leaf);
 		}
 	}
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.96, 0.93, 0.83), silver);
 }

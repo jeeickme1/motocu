@@ -45,6 +45,9 @@ func test() -> void:
 	test_feelings()
 	test_update()
 	test_daylight()
+	test_kitchen_and_messes()
+	test_life_and_gifts()
+	test_tradition()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -162,6 +165,7 @@ func test_learning() -> void:
 	pip.start(Lumi.Mood.WATCH,pip.position,3.0)
 	lio.start(Lumi.Mood.WATCH,lio.position,3.0)
 	check(teacher.teach(pip,1,[0,1,2,3,4,5,6,7],[0.65,0.4,0.45,0.5,0.35,0.4,0.35]), "Teach dance")
+	lio.affection = 0.5 # A prior spontaneous wave may already have filled this need.
 	check(scene.offer(Lumi.Need.LOVE,lio), "Interrupt observer")
 	advance(scene,6)
 	check(not lio.skills.has(1) and pip.skills[1].count == 1, "Partial observation cannot teach")
@@ -793,3 +797,203 @@ func test_daylight() -> void:
 	check(loaded.daylight.clock_text()=="08:00","Full day lasts exactly 900 active seconds")
 	loaded.free()
 	print("Daylight tests passed" if not failed else "Errors found")
+
+func test_kitchen_and_messes() -> void:
+	var old := ConfigFile.new()
+	old.set_value("household","dirt",[0,7,0,0])
+	old.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var h = scene.house
+	var ui = scene.controls
+	h.placement.seed = 896
+	h.next_try = 9999
+	scene.visit(1)
+	var stove: Rect2 = scene.kitchen_rect()
+	check(stove.end.y < scene.size.y*0.65,"Stove sits at back wall")
+	check(not stove.grow(80*scene.unit).has_point(scene.seed_position()),"Seed capsule leaves stove accessible")
+	for recipe in h.RECIPES.size():
+		check(is_equal_approx(scene.station(1,h.COOK,recipe).y,stove.end.y),"Every recipe uses one stove")
+	ui.click(scene.to_global(stove.get_center())/ui.factor)
+	check(ui.panel == ui.Page.DAILY and ui.daily.tab == 1,"Tap stove at new location")
+	ui.open_profile(null)
+	var seen := []
+	for kind in h.MESSES.size():
+		var at: Vector2 = scene.station(1,h.CLEAN_UP,kind)
+		check(not stove.has_point(at) and not seen.has(at),"Independent positions for old dirt flags")
+		seen.append(at)
+		h.mess(1,kind)
+		check(at==scene.station(1,h.CLEAN_UP,kind),"Existing spill stays put")
+		ui.click(scene.to_global(at)/ui.factor)
+		check(ui.panel == ui.Page.DAILY and ui.daily.tab == 2 and ui.daily.choice == kind,"Tap selects matching cleaning action")
+		ui.open_profile(null)
+	scene.save_game()
+	scene.free()
+	var loaded := Scene.instantiate()
+	loaded.save_path = save_path
+	root.add_child(loaded)
+	h = loaded.house
+	h.next_try = 9999
+	loaded.visit(0)
+	loaded.visit(1)
+	for kind in seen.size():
+		check(seen[kind]==loaded.station(1,h.CLEAN_UP,kind),"Persist dirt position after reload and travel")
+	var helper = loaded.lio
+	loaded.arrive(helper,1)
+	helper.next_trip = 9999
+	helper.hunger = 0.1
+	helper.energy = 1.0
+	for kind in [1,2,0]:
+		var expected: Vector2 = loaded.work_spot(helper,h.CLEAN_UP,kind)
+		h.start(1,h.CLEAN_UP,kind,0,helper)
+		check(helper.destination==expected and helper.destination.distance_to(seen[kind]) < helper.height,"Walk to the selected mess")
+		advance(loaded,6)
+		check(h.dirt[1]==(7 & ~(1<<kind)),"Clean only one kind")
+		h.mess(1,kind)
+		var fresh: Vector2 = loaded.station(1,h.CLEAN_UP,kind)
+		check(not seen.has(fresh),"New spill avoids previous and occupied places")
+		seen[kind] = fresh
+	check(h.dirt == [0,7,0,0],"Messes stay in their own room")
+	loaded.free()
+	print("Kitchen and cleanup tests passed" if not failed else "Errors found")
+
+func test_life_and_gifts() -> void:
+	const Slots = preload("res://slots.gd")
+	check(Slots.create(save_path,"Nuri",true,true,true)==OK,"Set up one founder")
+	var world := Scene.instantiate()
+	world.save_path = save_path
+	root.add_child(world)
+	var actor = world.lio
+	var life = world.life
+	var book = world.controls.book
+	actor.affection = 0.1
+	check(world.offer(Lumi.Need.LOVE,actor),"Pet founder")
+	advance(world,10)
+	check(actor.gift >= 0 and world.controls.has_gift(actor),"Flaum brings a drawing")
+	var first: int = actor.gift
+	world.controls.click(world.controls.gift_button(actor).get_center())
+	check(book.view == book.View.MOMENTS and book.entries[book.current] == first,"Gift opens its story")
+	world.controls.click(book.option(1,3).get_center())
+	check(actor.gift < 0 and life.shelf == first,"Exhibit a drawing")
+	book.close()
+	actor.cooldown = 0
+	world.house.pantry[2] = 2
+	check(life.offer(actor,2,"Suppe") and world.house.pantry[2] == 1,"Reserve a portion")
+	var second: int = actor.gift
+	life.deliver(actor)
+	actor.hunger = 1
+	life.respond(second,2)
+	life.respond(second,0)
+	check(actor.hunger < 0.5 and world.house.pantry[2] == 1 and life.cards[second].status == "geteilt","Share once")
+	world.diary.points = 0
+	world.house.wood = 7
+	world.decor[0] = true
+	actor.lived = life.ELDER-0.05
+	world.frozen = true
+	advance(world,1)
+	check(actor.stage == 2,"Paused family does not age")
+	world.frozen = false
+	world._process(0.1)
+	check(actor.stage == 3 and not actor.child,"Senior stage")
+	actor.lived = life.GOODBYE-0.05
+	world._process(0.1)
+	check(book.active() and life.cards.back().kind == "farewell","Last day is announced")
+	book.click(book.option(0,1).get_center())
+	check(life.cards.back().group.size() == 1,"Spend time together before goodbye")
+	var remaining: float = actor.lived
+	advance(world,2)
+	check(actor.lived == remaining,"Time stops during farewell")
+	book.close()
+	actor.lived = life.END-0.05
+	world._process(0.1)
+	check(world.residents.is_empty() and world.diary.egg.free and world.diary.points == 0,"Free egg at zero points")
+	world.controls.click(book.option(0,2).get_center())
+	check(life.flower >= 0 and life.cards[life.flower].who == "Nuri","Plant memorial flower")
+	world.free()
+	world = Scene.instantiate()
+	world.save_path = save_path
+	root.add_child(world)
+	life = world.life
+	book = world.controls.book
+	check(world.residents.is_empty() and world.lio == null and world.diary.egg.free,"No resurrection on reload")
+	check(life.shelf == first and life.flower >= 0 and life.cards[second].status == "geteilt","Permanent display and memories")
+	check(world.total_hearts() == 1 and world.house.wood == 7 and world.decor[0],"House and hearts remain")
+	world.set_weather(0)
+	advance(world,32)
+	book.open(book.View.NEST)
+	world.controls.click(book.action(0).get_center())
+	check(world.residents.size()==1 and world.residents[0].stage==0 and world.diary.egg.is_empty(),"Instant hatch without helpers")
+	actor = world.residents[0]
+	actor.lived = life.YOUTH-0.05
+	world._process(0.1)
+	check(actor.stage==1 and actor.child,"Hatchling grows up")
+	actor.lived = life.ADULT-0.05
+	world._process(0.1)
+	check(actor.stage==2 and not actor.child,"Adult successor")
+	world.diary.points = 5
+	check(world.diary.begin(world),"Buy egg in next generation")
+	world.diary.egg.age = 272.0
+	actor.lived = life.END-0.05
+	life.apply_age(actor)
+	world._process(0.1)
+	check(world.residents.is_empty() and absf(world.diary.egg.age-272.1)<0.01 and not world.diary.egg.has("free"),"Existing egg kept with progress")
+	world.free()
+	print("Life and gift tests passed" if not failed else "Errors found")
+
+func perform(world, actor, mistake: int) -> void:
+	for a in world.residents:
+		a.start(Lumi.Mood.WATCH,a.position,20)
+		a.angry = 0
+	world.rituals.begin(actor,0,true)
+	world.rituals.slip = mistake
+	actor.moving = false
+	for i in 9: world.rituals.tick(2.0)
+
+func test_tradition() -> void:
+	var old := ConfigFile.new()
+	old.save(save_path)
+	var world := Scene.instantiate()
+	world.save_path = save_path
+	root.add_child(world)
+	var tune := [0,1,2,3,4,5,6,7]
+	var tempo := [0.4,0.5,0.5,0.4,0.6,0.4,0.5]
+	var teacher = world.lio
+	var student = world.pip
+	teacher.skills[0] = world.rituals.memory(tune,tempo,"Dir")
+	perform(world,teacher,-1)
+	check(student.skills[0].source == "Lio" and student.skills[0].notes == tune,"Young learns all eight notes")
+	perform(world,student,-1)
+	perform(world,student,-1)
+	perform(world,student,7)
+	check(student.skills[0].notes == tune and not student.skills[0].has("original"),"Wrong ending is not a tradition")
+	perform(world,student,-1)
+	var variant: Array = student.skills[0].notes
+	check(variant != tune and student.skills[0].original == tune and teacher.skills[0].notes == tune,"Successful variation leaves source intact")
+	var book = world.controls.book
+	book.show_card(-1,"Pip")
+	for i in 2:
+		book.click(book.option(i,2).get_center())
+		book.tick(0.1)
+		check(book.beat == 1 and book.song == (tune if i==0 else variant),"Replay both versions")
+	book.close()
+	teacher.lived = world.life.END-0.05
+	world.life.apply_age(teacher)
+	world._process(0.1)
+	check(world.member("Lio")==null and world.diary.egg.is_empty() and student.affection < 0.28,"Grief with a survivor")
+	world.free()
+	world = Scene.instantiate()
+	world.save_path = save_path
+	root.add_child(world)
+	student = world.pip
+	check(world.lio == null and student.skills[0].original == tune and world.life.cards.any(func(c): return c.who=="Lio" and c.kind=="song"),"Song archive survives farewell")
+	student.lived = world.life.ADULT-0.05
+	world._process(0.1)
+	world.diary.points = 5
+	check(world.diary.begin(world),"Third generation")
+	world.diary.tick(world,world.diary.DURATION)
+	var baby = world.residents.back()
+	perform(world,student,-1)
+	check(baby.skills[0].notes==variant and baby.skills[0].source=="Pip" and baby.skills[0].delays==tempo,"Pass down the new ending")
+	world.free()
+	print("Tradition tests passed" if not failed else "Errors found")

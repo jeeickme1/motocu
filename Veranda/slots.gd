@@ -28,12 +28,13 @@ static func summary(path: String) -> Dictionary:
 	var legacy := who.is_empty()
 	var genes: Array = Family.PARENTS[0] if legacy else data.get_value("diary","colors",[])
 	if genes.size() != 2: return {"broken":true}
-	var pictures := [Family.face(genes)]
+	var past: Dictionary = data.get_value("diary","departed",{})
+	var pictures := [] if past.has("Lio" if legacy else who) else [Family.face(genes)]
 	if legacy:
-		pictures.append(7)
-		if data.get_value("family","invited",false): pictures.append(4)
-		if data.get_value("family","born",false): pictures.append(Family.face(data.get_value("family","seed",[])))
+		if not past.has("Pip"): pictures.append(7)
+		if not past.has("Miri") and data.get_value("family","invited",false): pictures.append(4)
+		if not past.has("Juna") and data.get_value("family","born",false): pictures.append(Family.face(data.get_value("family","seed",[])))
 	for child in data.get_value("diary","members",[]):
-		pictures.append(Family.face(child.genes))
+		if not past.has(child.who): pictures.append(Family.face(child.genes))
 	return {"title":"Lio & Pip" if legacy else who, "pictures":pictures,
 		"time":data.get_value("diary","time",FileAccess.get_modified_time(path))}

@@ -1,6 +1,7 @@
 extends Node
 
 const ART = preload("res://art/household.png")
+const MESS_ART := preload("res://art/messes.png")
 const CROPS := ["Beeren","Möhren","Kräuter"]
 const RECIPES := ["Obststücke","Beerenmus","Kräutersuppe"]
 const INGREDIENTS := ["1 Beere","2 Beeren","1 Möhre + 1 Kraut"]
@@ -24,6 +25,12 @@ const GROWTH_TIME := 60.0
 var scene
 var beds := []
 var dirt := [0,0,0,0]
+# Normalized floor positions stay clear of the basket, the bowl and the beds.
+# The kitchen and garden also have two open spaces farther back.
+const FLOOR := [Vector2(0.10,0.87),Vector2(0.275,0.83),Vector2(0.67,0.865),
+	Vector2(0.89,0.83),Vector2(0.10,0.685),Vector2(0.895,0.685)]
+var mess_spots := [{},{},{},{}]
+var placement := RandomNumberGenerator.new()
 var seeds := [1,1,1]
 var wood := 2
 var carrots := 0
@@ -39,19 +46,46 @@ static func cell(index: int) -> Rect2:
 
 func _ready() -> void:
 	scene = get_parent()
-	for key in ["beds","dirt","seeds","wood","carrots","herbs","pantry","forage"]:
+	for key in ["beds","dirt","mess_spots","seeds","wood","carrots","herbs","pantry","forage"]:
 		set(key,scene.saved_game.get_value("household",key,get(key)))
+
+	# Older families saved only the dirty flags. Place each active type once.
+	for place in dirt.size():
+		for kind in MESSES.size():
+			if dirt[place] & (1 << kind) and not mess_spots[place].has(kind):
+				place_mess(place,kind)
 
 	# Keep both beds from 0.8.0 and add independent construction sites.
 	while beds.size() < BED_COUNT:
 		beds.append({"built":false,"crop":-1,"water":0.0,"growth":0.0})
 
 func save(data: ConfigFile) -> void:
-	for key in ["beds","dirt","seeds","wood","carrots","herbs","pantry","forage"]:
+	for key in ["beds","dirt","mess_spots","seeds","wood","carrots","herbs","pantry","forage"]:
 		data.set_value("household",key,get(key))
 
+static func draw_mess(layer: Node2D, kind: int, center: Vector2, width: float) -> void:
+	var cell_width := MESS_ART.get_width()/3.0
+	var src := Rect2(kind*cell_width,0,cell_width,MESS_ART.get_height())
+	layer.draw_texture_rect_region(MESS_ART,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),src)
+
+func place_mess(place: int, kind: int) -> void:
+	var spots: Dictionary = mess_spots[place]
+	var free := range(FLOOR.size() if place in [1,2] else 4)
+	# Keep the last spot after cleaning so the next spill moves elsewhere.
+	for other in spots:
+		if other == kind or dirt[place] & (1 << other):
+			free.erase(spots[other])
+	spots[kind] = free[placement.randi_range(0,free.size()-1)]
+
 func mess(place: int, kind: int) -> void:
+	if dirt[place] & (1 << kind): return
+	place_mess(place,kind)
 	dirt[place] |= 1 << kind
+
+func first_mess(place: int) -> int:
+	for kind in MESSES.size():
+		if dirt[place] & (1 << kind): return kind
+	return -1
 
 func cleanliness(place: int) -> int:
 	var value := 100
@@ -271,6 +305,10 @@ func finish(place: int) -> void:
 			var guided: bool = actor != null and not actor.child and watcher.child
 			watcher.learn(index,source,1.0 if guided else 0.65)
 			if guided: scene.diary.observe(watcher,actor,SKILLS[index])
+			if j.action == COOK:
+				scene.life.recipe(watcher,source,RECIPES[i])
+				if i == 2 and actor == null and scene.life.offer(watcher,2,"Ihr habt gekocht. "+watcher.display_name+" bringt dir eine Portion."):
+					result = "Eine Suppe für dich, eine für die Familie"
 		release(watcher)
 	if place == scene.room: scene.controls.show_message(result,7,3)
 	scene.save_game()

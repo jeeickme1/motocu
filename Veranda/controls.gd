@@ -240,6 +240,9 @@ func click(p: Vector2) -> void:
 		if panel == Page.DAILY:
 			daily.click(p)
 			return
+		if panel == Page.ALBUM and moments_button().has_point(p):
+			book.show_card(-1,selected.display_name)
+			return
 		if panel == Page.ALBUM and knowledge_button().has_point(p):
 			daily.open(self,4,selected)
 			return
@@ -269,6 +272,9 @@ func click(p: Vector2) -> void:
 		scene.frozen = false
 		return
 	for animal in scene.here():
+		if has_gift(animal) and gift_button(animal).has_point(p):
+			book.show_card(animal.gift)
+			return
 		if animal.angry <= 0 and wants_cleaning(animal) and p.distance_to(thought(animal)) < 28:
 			daily.open(self,2,animal)
 			daily.select_mess()
@@ -308,6 +314,14 @@ func click(p: Vector2) -> void:
 	if scene.painted_hug() and scene.lio.room == scene.room and world.distance_to(scene.hug_spot()-Vector2(0,164*scene.unit)) < 176*scene.unit:
 		open_profile(scene.lio if world.x < scene.size.x/2 else scene.pip)
 		return
+	# The floor icons are drawn on the same foreground layer as the basket.
+	for kind in H.MESSES.size():
+		if not scene.house.dirt[scene.room] & (1 << kind): continue
+		var point: Vector2 = scene.station(scene.room,H.CLEAN_UP,kind)
+		if world.distance_to(point) <= maxf(63*scene.unit,22*factor/scene.scale.x):
+			daily.open(self,2)
+			daily.choice = kind
+			return
 	# Prefer a visible prop over the corners of a character's bounding box.
 	var reach: float = maxf(24*factor/scene.scale.x,80*scene.unit)
 	if world.distance_to(scene.basket-Vector2(0,63)*scene.unit) < reach:
@@ -330,6 +344,9 @@ func click(p: Vector2) -> void:
 		if Rect2(actor.position-Vector2(h*0.53,h+actor.lift),Vector2(h*1.06,h*1.08+actor.lift)).has_point(world):
 			open_profile(actor)
 			return
+	if scene.room == 1 and scene.kitchen_rect().has_point(world):
+		daily.open(self,1)
+		return
 	for i in (scene.house.beds.size() if scene.room == 0 else 2):
 		var at: Vector2 = scene.station(scene.room,H.SOW,i)-Vector2(0,82)*scene.unit
 		if at.distance_to(world) < 109*scene.unit:
@@ -337,16 +354,9 @@ func click(p: Vector2) -> void:
 				daily.open(self,0)
 				daily.bed = i
 				return
-			if scene.room == 1:
-				daily.open(self,1)
-				return
 			if scene.room == 3:
 				show_message(scene.house.start(3,H.GATHER,0),7)
 				return
-	if scene.house.dirt[scene.room] and world.distance_to(scene.station(scene.room,H.CLEAN_UP,0)-Vector2(0,50)*scene.unit) < reach:
-		daily.open(self,2)
-		daily.select_mess()
-		return
 	if world.distance_to(scene.butterfly) < maxf(30*factor/scene.scale.x,40):
 		quick_action(Lumi.Need.PLAY)
 		return
@@ -437,6 +447,10 @@ func paint_game() -> void:
 			label(str(mini(999,actor.hearts)), pos+Vector2(65,38),12,PINE,true)
 		if actor.room == scene.room:
 			paint_thought(actor)
+			if has_gift(actor):
+				var r := gift_button(actor)
+				box(r,23,CREAM,GOLD,true)
+				scene.life.draw_token(ui,scene.life.cards[actor.gift].gift,r.get_center(),40)
 	if scene.room == 3:
 		var gather := garden_button()
 		box(gather,17,CREAM,GOLD,true)
@@ -459,6 +473,17 @@ func paint_game() -> void:
 		banner(scene.house.progress(scene.room),7)
 	elif timer > 0 and (wide or not has_feedback()):
 		banner(message,message_icon)
+
+func has_gift(actor) -> bool:
+	return actor.gift >= 0 and scene.life.cards[actor.gift].status == "für dich"
+
+func gift_button(actor) -> Rect2:
+	var pos := thought(actor)
+	var offset: float = actor.side*57
+	if pos.x+offset < 28 or pos.x+offset > screen.x-28: offset = -offset
+	pos.x += offset
+	pos.y = clampf(pos.y,140 if wide else 228,screen.y-28)
+	return Rect2(Vector2(clampf(pos.x,28,screen.x-28),pos.y)-Vector2.ONE*24,Vector2.ONE*48)
 
 func wants_cleaning(actor) -> bool:
 	return actor.bothered(scene.house.cleanliness(scene.room)) and (actor.frustration > 0.38 or fmod(scene.time,8.0) < 2.5) and actor.care < 0 and actor.expression < 0 and actor.mood not in [Lumi.Mood.TRAIN,Lumi.Mood.SLEEP]
@@ -509,7 +534,7 @@ func paint_thought(actor) -> void:
 		label("Ruhe",p+Vector2(0,5),14,PINE,true,true)
 	elif wants_cleaning(actor):
 		box(Rect2(p-Vector2(24,24),Vector2(48,48)),24,CREAM,GOLD,true)
-		item(3,p,37)
+		H.draw_mess(ui,scene.house.first_mess(scene.room),p,40)
 	elif need >= 0:
 		box(Rect2(p-Vector2(24,24),Vector2(48,48)),24,CREAM,GOLD,true)
 		ui.draw_circle(p+Vector2(9,24),5,CREAM,true,-1,true)
@@ -563,10 +588,9 @@ func backdrop() -> void:
 func paint_profile() -> void:
 	backdrop()
 	var pos := card_rect().position
-	var id := int(selected.child)
 	portrait(selected.display_name,pos+Vector2(51,48),78)
 	label(selected.display_name,pos+Vector2(97,46),21 if selected.display_name.length()>4 else 28,PINE,true)
-	label("Jungtier" if id else "Erwachsen",pos+Vector2(98,66),14,MOSS)
+	label(scene.life.STAGES[selected.stage],pos+Vector2(98,66),14,MOSS)
 	var album := album_button()
 	box(album,16,MOSS)
 	label("Pflege" if panel == Page.ALBUM else "Album",album.get_center()+Vector2(0,5),14,CREAM,true,true)
@@ -648,6 +672,9 @@ func praise_rect(actor) -> Rect2:
 		x = screen.x-x-169
 	return Rect2(x,screen.y-62,169,48)
 
+func moments_button() -> Rect2:
+	return Rect2(card_rect().position+(Vector2(16,248) if wide else Vector2(206,65)),Vector2(128,40))
+
 func knowledge_button() -> Rect2:
 	return Rect2(card_rect().position+(Vector2(16,202) if wide else Vector2(206,116)),Vector2(128,40))
 
@@ -668,7 +695,10 @@ func paint_tools() -> void:
 	ui.draw_line(at-Vector2(8,0),at+Vector2(10,0),MOSS,3,true)
 	var daily_rect := daily_button()
 	box(daily_rect,19,CREAM,GOLD,true)
-	item(3 if scene.house.dirt[scene.room] else (2 if scene.room == 1 else 0),daily_rect.position+Vector2(21,19),34)
+	var badge := daily_rect.position+Vector2(21,19)
+	var kind: int = scene.house.first_mess(scene.room)
+	if kind >= 0: H.draw_mess(ui,kind,badge,34)
+	else: item(2 if scene.room == 1 else 0,badge,34)
 	label("Alltag",daily_rect.position+Vector2(42,25),15,PINE,true)
 	label("%d %%" % scene.house.cleanliness(scene.room),daily_rect.position+Vector2(110,25),12,MOSS,true,true)
 	var words := ["Vormachen","Regen rufen" if scene.weather else "Aufklaren","Orte"]
@@ -790,7 +820,9 @@ func panel_input(p: Vector2) -> void:
 				focus = i
 				return
 		if family_action().has_point(p):
-			if scene.family.born:
+			if scene.family.born and scene.diary.departed.has(Family.NAMES[focus]):
+				book.show_card(-1,Family.NAMES[focus])
+			elif scene.family.born:
 				open_profile(scene.member(Family.NAMES[focus]))
 			else:
 				scene.grow_family()
@@ -946,6 +978,7 @@ func paint_item(i: int) -> void:
 	label(action,button.get_center()+Vector2(0,5),14,CREAM if enabled else PINE,true,true)
 
 func paint_album() -> void:
+	book.tag(moments_button(),"Momente")
 	var knowledge := knowledge_button()
 	box(knowledge,15,MOSS)
 	label("Fertigkeiten",knowledge.get_center()+Vector2(0,5),14,CREAM,true,true)
@@ -1066,6 +1099,7 @@ func paint_family() -> void:
 		portrait(who,center-Vector2(0,16),52)
 		var live = scene.member(who)
 		var place: String = scene.PLACES[live.room] if live != null else "Noch unterwegs"
+		if scene.diary.departed.has(who): place = "Im Album"
 		if i == 3 and not family.born:
 			place = "Samenkapsel" if family.growing() else "Nachwuchs"
 		label(who,center+Vector2(0,19),15,PINE,true,true)
@@ -1098,10 +1132,10 @@ func paint_family() -> void:
 	var action := "Miri einladen"
 	var hint := "Miri zieht zu ihrer Familie."
 	if family.born:
-		action = name+" besuchen"
+		action = "Zum Album" if scene.diary.departed.has(name) else name+" besuchen"
 		var who = scene.member(name)
-		var other = scene.companion(who)
-		var shared: int = family.close_to(who,other)
+		var other = scene.companion(who) if who != null else null
+		var shared: int = family.close_to(who,other) if other != null else 0
 		hint = "%d Mal mit %s gekuschelt" % [shared,other.display_name] if shared > 0 else "Tippe auf ein Familienmitglied."
 	elif family.growing():
 		if family.progress >= Family.GROW_TIME:

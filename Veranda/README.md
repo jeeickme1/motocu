@@ -6,7 +6,27 @@ In Motocu gründest du deine eigene Moosflaum-Familie. Du kannst einen Flaum ges
 
 ## Spielen
 
-[Android-Spiel 0.8.0-r3 herunterladen](../build/Motocu-0.8.0-r3.apk) · [Version 0.8.0-r2](../build/Motocu-0.8.0-r2.apk) · [Version 0.8.0](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+[Android-Spiel 0.8.2 herunterladen](../build/Motocu-0.8.2.apk) · [Version 0.8.0-r3](../build/Motocu-0.8.0-r3.apk) · [Version 0.8.0-r2](../build/Motocu-0.8.0-r2.apk) · [Version 0.8.0](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+
+### 0.8.2 · Was von einem Flaum bleibt
+
+**Ein Geschenk entdecken.** Streichle deinen Flaum oder spiele mit ihm. Nach einer kurzen Pause kann er mit einer Zeichnung oder einem Blumenstrauß zu dir kommen. Beim gemeinsamen Kochen kann er eine Suppe für dich zurücklegen, wenn noch zwei Portionen da sind. Tippe auf das kleine Bild neben seinem Kopf. Mit **Annehmen** kommt die Suppe in den Vorrat. **Teilen** freut die Familie, **Ausstellen** zeigt das Geschenk am Fenster der Baumstube. Dort ist Platz für ein Geschenk. Alle früheren bleiben im Album.
+
+**Ein Lied weitergeben.** Zeige einem Erwachsenen ein Regenlied, während ein junger Flaum zuschaut. Nach zwei fehlerfreien Wiederholungen kann der Schüler einen eigenen Schluss ausprobieren. Erst wenn die ganze Fassung gelingt, übernimmt er sie. Unter **Nest → Momente** kannst du Original und Variante vergleichen. Beim Anhören erklingt das Lied auch bei ausgeschaltetem Umgebungston. Die Einstellung selbst bleibt erhalten. Über **Porträt → Album → Momente** siehst du die Erinnerungen eines einzelnen Flaums, auch an gelernte Rezepte oder das erste gemeinsame Kuscheln.
+
+**Kleine Überraschungen.** Bei Regen schüttelt ein neugieriger Flaum einen Tropfen ab. Ein müder Flaum kann am Beet einnicken. Zwei verspielte Junge kuscheln unter einer gemeinsamen Decke.
+
+**Ein langes Leben.** Die Zeit zählt nur in der aktiven Familie bei laufendem Spiel. Ein Schlüpfling wird nach 15 Minuten jugendlich, nach insgesamt 45 Minuten erwachsen und nach drei Stunden zum Greis. Dann wird das Fell heller und die Schritte werden langsamer. Gründer und erwachsene Gäste starten als Erwachsene. Ältere Spielstände übernehmen Erwachsene und Jungtiere ohne nachträgliche Alterung.
+
+**Abschied.** Nach 3 Stunden und 15 Minuten Lebenszeit erscheint eine Karte. Wähle **Zusammen sein**, um einen Familienmoment festzuhalten. Hat der Flaum ein Regenlied gelernt, kannst du es noch einmal abspielen. Nach einem weiteren Spieltag von 15 Minuten stirbt der Flaum in einem ruhigen Moment an Altersschwäche. Hunger, Unordnung und Spielpausen haben darauf keinen Einfluss. Du kannst eine Erinnerungsblume auf der Veranda pflanzen. Das Zuhause, Vorräte, Punkte, Herzen und Erinnerungen bleiben erhalten.
+
+**Das Zuhause bleibt.** Stirbt der letzte Flaum, behält ein vorhandenes Ei seinen Brutfortschritt. Bei leerem Nest bekommt die Familie kostenlos ein Ei. Im Nest lässt sich das Ei dann sofort über **Jetzt schlüpfen** öffnen oder in Ruhe weiter ausbrüten.
+
+### Küche und Aufräumen
+
+Der Herd steht in der Baumstube hinten am Fenster. Tippe ihn an, um die Küche zu öffnen.
+
+Erde mit Laub, schmutzige Schalen und Essensreste haben eigene Bilder. Tippe einen Fleck an, um die passende Aufgabe auszuwählen. Ein Flaum, der die Aufgabe übernimmt, läuft direkt dorthin. Jeder Fleck bleibt bis zum Putzen an seinem Platz, auch nach einem Neustart. Entsteht dieselbe Art Schmutz erneut, landet sie zufällig an einer anderen freien Stelle.
 
 ### 0.8.0-r3 · Ein Tag im Baumhaus
 
@@ -27,7 +47,7 @@ Die Bedürfnisse verändern sich im Alltag langsamer und die Flaums bleiben län
 1. Wähle im Hauptmenü einen freien der drei Plätze. Gib deinem Flaum einen Namen mit bis zu sechs Buchstaben und wähle Fell und Blattohren. **Los geht’s** startet die Familie. Auf dem Startbildschirm siehst du die zuletzt gespeicherte Zeit und die Porträts deiner Flaums.
 2. Wische nach links oder rechts über die Szene, um die Veranda, die Baumstube, den Garten und die Lichtung zu besuchen. **Orte** und der Zurück-Pfeil funktionieren weiterhin. Über **Pause → Zum Hauptmenü** speicherst du und wechselst die Familie. Sind alle Plätze belegt, fragt das Spiel vor dem Ersetzen nach.
 3. Das **Buch** neben dem Pfeil öffnet den Almanach. Zwölf Bildkacheln erklären die Spielwelt. In einem geöffneten Menü führt das Buch direkt zum passenden Thema. **Zeig es mir** spielt eine kurze Geste vor. Die Vorschau verändert weder Vorräte noch Spielzeit. Die kleinen Tipps in der Szene verschwinden von selbst oder mit einem Tipp.
-4. Über **Nest → Familienalbum** findest du die Geschichte deiner Familie. Ein Tipp auf ein Porträt öffnet den Steckbrief. Das persönliche Album zeigt Rituale und Übungsgrad.
+4. Über **Nest → Familie** findest du die Geschichte deiner Familie. Ein Tipp auf ein Porträt öffnet den Steckbrief. Das persönliche Album zeigt Rituale und Übungsgrad.
 
 ### Das erste Ei verdienen
 
@@ -142,13 +162,17 @@ python3 offline.py
 python3 -m http.server 8765 --directory build --bind 127.0.0.1
 ```
 
-Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Die Alltagstests prüfen Ortswahl in beiden Formaten, Tiefenstaffelung, Gießen bei Regen, Erntemengen, lokales Lernen, aufgeschobene Aufgaben, eigenständiges Putzen und den Neustart. Die Tests für 0.8.0 simulieren außerdem das Gründen, Laden und sichere Wechseln von Familien, Wischgesten, kontextbezogene Hilfe, die Brut über einen Neustart hinweg, Vererbung in selbst gegründeten Familien, unterschiedliche Hygienevorlieben und die Auswirkungen der Arbeit. Die Tests für 0.8.0-r2 prüfen zusätzlich acht Tasten in beiden Ausrichtungen, das Übernehmen alter Folgen und Beete, den gleichzeitigen Bau, die Nestpflege und den Wechsel vom Zuschauen zum selbstständigen Ernten. Die Tests für 0.8.0-r3 simulieren einen ganzen Tag und prüfen zusätzlich das Licht bei Sonnenaufgang, am Mittag, am Abend und um Mitternacht, das Speichern einer Regennacht und den Fortschritt älterer Eier. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
+Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Die Alltagstests prüfen Ortswahl in beiden Formaten, Tiefenstaffelung, Gießen bei Regen, Erntemengen, lokales Lernen, aufgeschobene Aufgaben, eigenständiges Putzen und den Neustart. Die Tests für 0.8.0 simulieren außerdem das Gründen, Laden und sichere Wechseln von Familien, Wischgesten, kontextbezogene Hilfe, die Brut über einen Neustart hinweg, Vererbung in selbst gegründeten Familien, unterschiedliche Hygienevorlieben und die Auswirkungen der Arbeit. Die Tests für 0.8.0-r2 prüfen zusätzlich acht Tasten in beiden Ausrichtungen, das Übernehmen alter Folgen und Beete, den gleichzeitigen Bau, die Nestpflege und den Wechsel vom Zuschauen zum selbstständigen Ernten. Die Tests für 0.8.0-r3 simulieren einen ganzen Tag und prüfen zusätzlich das Licht bei Sonnenaufgang, am Mittag, am Abend und um Mitternacht, das Speichern einer Regennacht und den Fortschritt älterer Eier.
+
+Die Tests für 0.8.2 prüfen zusätzlich die Positionen von Herd und Schmutz, die Auswahl der Putzaktion, das Überreichen und Teilen von Geschenken, alle Altersstufen, das Weiterleben im selben Spielstand mit und ohne vorhandenes Ei und die Weitergabe eines Regenliedes über drei Generationen.
+
+Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
 
 [Godot-Lizenz](Godot-LICENSE.txt) · [Drittanbieterhinweise](Godot-COPYRIGHT.txt)
 
 ## APK für Android erstellen
 
-Das Android-Profil erzeugt die Testversion 0.8.0-r3 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
+Das Android-Profil erzeugt die Testversion 0.8.2 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
 
 Für die Signatur einen eigenen Keystore außerhalb des Projekts verwenden. Die Umgebungsvariablen `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` und `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` sicher bereitstellen. Updates über eine vorhandene Installation brauchen denselben Signaturschlüssel.
 
@@ -157,7 +181,7 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --import
 godot --headless --export-release Android
-apksigner verify --verbose build/Motocu-0.8.0-r3.apk
+apksigner verify --verbose build/Motocu-0.8.2.apk
 ```
 
 Die signierte Test-APK liegt im Ordner `build/` im Stammverzeichnis des Repositorys. Lokale Exporte in `Veranda/build/` und Signaturschlüssel bleiben außerhalb der Versionsverwaltung.

@@ -17,6 +17,13 @@ const FEET = [[396,396,396,402,375,401,382,379,376],
 const BOUNDS = [[0,411,829,1254],[0,419,835,1254]]
 const HEIGHT = [389.0,374.0]
 
+var lived := 0.0
+var stage := 0
+var gift := -1
+var delivery := 0.0
+var bringing := false
+var cooldown := 0.0
+var drip := 0.0
 var child: bool
 var side: float
 var facing: float
@@ -215,6 +222,8 @@ func traits() -> String:
 	return "Verspielt und anhänglich" if child else "Neugierig und musikalisch"
 
 func save_to(data: ConfigFile) -> void:
+	data.set_value(display_name,"lived",lived)
+	data.set_value(display_name,"gift",[gift,delivery,cooldown])
 	data.set_value("friendship",display_name,hearts)
 	data.set_value(display_name,"needs",levels())
 	data.set_value(display_name,"skills",skills)
@@ -226,6 +235,10 @@ func save_to(data: ConfigFile) -> void:
 	data.set_value(display_name,"feelings",[hygiene,frustration,angry])
 
 func load_from(data: ConfigFile) -> void:
+	var present: Array = data.get_value(display_name,"gift",[-1,0,0])
+	gift = present[0]
+	delivery = present[1]
+	cooldown = present[2]
 	hearts = maxi(0,int(data.get_value("friendship",display_name,0)))
 	var values: Array = data.get_value(display_name,"needs",levels())
 	room = clampi(data.get_value(display_name,"room",0),0,3)
@@ -374,11 +387,14 @@ func choose(scene) -> void:
 		start(Mood.SLEEP, home, randf_range(17,26) if scene.daylight.night > 0.7 else randf_range(9,14))
 	elif hunger > 0.93 and (partner == null or partner.mood != Mood.SNACK):
 		start(Mood.SNACK, scene.picnic(self), randf_range(4.0, 6.0))
+	elif stage == 3 and energy < 0.35:
+		start(Mood.SLEEP,home,18.0)
 	elif train_later and energy < 0.32:
 		start(Mood.SLEEP, home, 6.0)
 	elif train_later and hunger >= 0.83:
 		start(Mood.SNACK, scene.picnic(self), 4.0)
-	elif train_later and fit_to_train():
+	elif train_later:
+		# The previous nap or snack has ended. Both needs were checked above.
 		start(Mood.TRAIN,scene.garden(self),5.0)
 	elif scene.time > next_cross and scene.cross_floor(self):
 		return
@@ -413,6 +429,7 @@ func react() -> void:
 		answer = randf_range(0.32,0.66)
 
 func update_life(dt: float, scene) -> void:
+	drip = maxf(0,drip-dt)
 	fade(dt)
 	angry = maxf(0,angry-dt)
 	var dirty := bothered(scene.house.cleanliness(room))
@@ -440,7 +457,7 @@ func update_life(dt: float, scene) -> void:
 	dance_turn = 0
 	dance_scale = Vector2.ONE
 	if moving:
-		var step_time := 0.34 if child else 0.41
+		var step_time := 0.34 if child else (0.53 if stage == 3 else 0.41)
 		var distance := height * (0.44 if energy < 0.23 or hunger > 0.85 else 0.56)
 		step += dt / step_time
 		var target := waypoint if waypoint != Vector2.ZERO else destination
@@ -600,6 +617,13 @@ func _draw() -> void:
 		pivot.x = src.size.x / 2.0
 	var breathing := 0.012 * sin(age * (2.8 if frame == 8 else 4.0))
 	var lean := 0.0 if moving else breathing
+	if drip > 0:
+		var drop := Vector2(0.24*facing,-0.83-maxf(0,drip-0.8)*0.68)*height
+		if drip > 0.8:
+			draw_circle(drop,height*0.036,Color("79dcff"))
+			draw_circle(drop-Vector2.ONE*height*0.012,height*0.013,Color.WHITE)
+		else:
+			lean += 0.18*drip*sin(22*drip)
 	if frame == 6 and (mood == Mood.DRUM or expression >= 0):
 		lean += -0.10 + 0.13 * exp(-since_hit * 10)
 	if frame == 2:

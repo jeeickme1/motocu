@@ -1,17 +1,24 @@
 # Motocu · Entwicklungsroadmap
 
-**Spielbar ist Version 0.8.0-r3.** Dieses Update bündelt die Etappen 0.7.1 bis 0.8.0. Für die ersten Spieltests gibt es drei lokale Spielstände, bis zu sechs Bewohner pro Familie und zwölf bebilderte Themen im Almanach. Ein Ei kostet fünf Fortschrittspunkte und braucht ohne Nestpflege 15 Minuten aktive Spielzeit. Die Lebensphasen und der Abschied sind für spätere Versionen geplant. Die [Spielanleitung](Veranda/README.md) beschreibt den aktuellen Stand.
+**Spielbar ist [Version 0.8.2](build/Motocu-0.8.2.apk).** Sie bringt persönliche Geschenke, kleine Überraschungen, ein vererbtes Regenlied mit eigener Schlusswendung und einen behutsamen Abschied. Aus der Etappe 0.8.1 sind die vier Lebensphasen und erste persönliche Albumseiten enthalten. Der Herd steht hinten in der Baumstube. Jede Schmutzart hat ein eigenes Bild und wechselt nach dem Putzen den Platz. Die [Spielanleitung](Veranda/README.md) erklärt, wie eine Familie auch nach dem letzten Abschied weiterspielt.
 
-## Überblick ab 0.7.1
+## Entwicklungsstand und nächste Schritte
 
-| Version | Ziel | Was sich im Spiel ändert |
-| --- | --- | --- |
-| 0.7.1 | Szenenwechsel und erstes Tutorial | Eine kurze Handbewegung zeigt den Wisch zum nächsten Ort |
-| 0.7.2 | Spielstände, erster Flaum und Almanach | Eine Familie fortsetzen, den ersten Flaum gestalten und im Spiel Hilfe finden |
-| 0.7.3 | Gefühle und Alltag | An Gesicht und Verhalten erkennen, wie Arbeit, Nähe und Sauberkeit jeden Flaum beeinflussen |
-| 0.8.0 | Nachwuchs und Familienalbum | Fortschrittspunkte verdienen, ein Ei ins Nest legen und Traditionen weitergeben |
-| 0.8.1 | Vier Lebensphasen | Vom Schlüpfling bis zum Greis Veränderungen im Aussehen und Alltag erleben |
-| 0.8.2 | Abschied und Weiterleben | Sich kindgerecht verabschieden und im vertrauten Zuhause weiterspielen |
+Die Etappen unten beschreiben die ursprüngliche Planung. Die Arbeiten an den Laufwegen, eigenen Zimmern, dem Löschen von Spielständen und der erweiterten Persönlichkeit bleiben offen. Der [Ausbauplan](#ausbauplan-für-das-baumhaus) zeigt für jeden Anbau, was die Familie dort gemeinsam tun kann.
+
+| Etappe | Umfang und Stand |
+| --- | --- |
+| 0.8.0-r4 | Spielstände im Hauptmenü löschen und Flaums über die sichtbaren Ausgänge von Szene zu Szene folgen |
+| 0.8.0-r5 | Musikzimmer, Küche und Wintergarten beziehen und die Hintergrundmusik auf die Orte abstimmen |
+| 0.8.1 | Teilweise enthalten. Persönlichkeit, Vertrauen, Favoriten und weitere Albumansichten bleiben offen. |
+| 0.8.2 | Spielbar. Persönliche Geschenke, kleine Überraschungen, Familientraditionen und ein behutsamer Abschied |
+| 0.9.0 | Bauplätze entdecken, Baupläne auswählen, jeden Handgriff vormachen und die Flaums selbst bauen lassen |
+| 0.9.1–0.9.3 | Badezimmer, Werkstatt, Kinderzimmer und erste Erweiterungen von Küche und Wintergarten |
+| 0.9.4–0.9.5 | Klangdach, Duette, Atelier, Bibliothek, Spielplatz und Familienfeste |
+| 0.9.6–0.9.7 | Über Leitern und Treppen weitere Ebenen erreichen, die Baumkrone erkunden und Nachbarn besuchen |
+| 1.0.0 | Ein vollständiges Familienleben vom ersten gemeinsamen Ritual bis zur nächsten Generation durchspielen |
+
+Das [Spielkonzept](Spielkonzept.md) gibt die Richtung für jeden Ausbau vor. **Was kann ich hier zum ersten Mal mit meinem Flaum erleben, und wie kann er mich später damit überraschen?**
 
 ## In Version 0.8.0 enthalten
 
@@ -84,7 +91,50 @@ Auf einen vollständigen Tag mit Nacht entfallen 15 Minuten aktive Spielzeit. Al
 
 ## Nächste Etappen
 
-### 0.8.1 · Vom Schlüpfling zum Greis
+### 0.8.0-r4 · Spielstände verwalten und Flaums folgen
+
+**Spielstand löschen.** Im Hauptmenü öffnet „Verwalten“ an jedem belegten Platz die Option „Spielstand löschen“. Vor der Bestätigung sind Platznummer, Familienname, Porträts und letzter Spielzeitpunkt sichtbar. „Familie behalten“ ist vorausgewählt. Ein zweiter, eindeutiger Tipp löscht diese Familie samt Haus, Album und Vorräten. Zurück und Abbrechen lassen alles unverändert. Bei einem Fehler bleibt der Platz belegt und die Familie ladbar.
+
+**Spieltest.** Bei drei belegten Plätzen erst abbrechen, dann die zuletzt gespielte Familie löschen. Nach einem Neustart ist genau dieser Platz frei. „Weiterspielen“ öffnet die zuletzt aktive verbliebene Familie. Nach dem Löschen des letzten Spielstands bietet das Menü „Neues Spiel“ an.
+
+**Dieselben Wege für Spieler und Flaums.** Zuerst gilt die heutige Folge der vier Orte. Jede sichtbare Verbindung ist in beiden Richtungen begehbar und per Wisch erreichbar. Der Flaum wählt ein Ziel und geht selbst durch **jeden dazwischenliegenden Raum**. Das gilt auch beim Ruf zum Lernen, bei der Nestpflege und auf dem Weg zu einem trockenen Beet.
+
+1. Der Flaum schaut zum Ausgang. Ein kleines Bild des nächsten Raums am Türrahmen und ein kurzer Pfotenabdruck zeigen die Richtung. Der Spieler kann weiter beobachten oder mitwischen.
+2. Der Flaum geht mit gleichmäßigen Schritten weiter, bis auch Schwanzspitze, Kleidung und Schatten vollständig hinter dem Türrahmen oder außerhalb des Bildes sind. Eine Berührung des Bildschirmrands löst keinen Ortswechsel aus.
+3. Wer einem nach rechts laufenden Flaum folgt, wischt nach links und sieht ihn im rechten Nachbarraum **von links** eintreten. In Gegenrichtung läuft es spiegelbildlich. Beim Wischen mitten im Übergang läuft derselbe Flaum ohne Sprung oder Doppelbild weiter.
+4. Die Kamera bleibt beim Spieler. „Orte“, Zurück und Porträts bewegen nur den Blick. Ein Ziel im Steckbrief zeigt den nächsten Ausgang. Wer in einer anderen Szene wartet, sieht den Flaum erst nach der tatsächlichen Wegzeit ankommen.
+5. Bei Gegenverkehr weichen Flaums aus. In vollen Räumen bleibt ein Durchgang frei, am belegten Ziel wartet der Flaum oder entscheidet neu. Ein gesperrter Weg ist für beide Seiten gesperrt. Beim Speichern bleiben Weg, Richtung und Fortschritt erhalten.
+
+**Spieltest.** Pip in beiden Richtungen über zwei Übergänge verfolgen. Einmal vorauswischen, einmal erst nach seiner Schwanzspitze wechseln. Dann mitten im Durchgang umdrehen, das Handy drehen und den Spielstand neu laden. Pip bleibt eindeutig auffindbar. Ein Tipp auf sein Porträt verkürzt seinen Weg nicht.
+
+### 0.8.0-r5 · Jedes Zimmer hat eine Aufgabe
+
+**Vorgeschlagene Wischfolge im Erdgeschoss**
+
+```text
+Musikzimmer ↔ Baumstube ↔ Veranda ↔ Küche ↔ Wintergarten ↔ Garten ↔ Lichtung
+```
+
+Die beiden Enden haben zunächst keinen weiteren Ausgang. Das bisherige direkte Weiterschalten von der Lichtung zur Veranda entfällt. Türen, Wegweiser, Ortsübersicht und die Entscheidung der Flaums über ihren nächsten Schritt verwenden denselben Grundriss.
+
+| Ort | Was der Spieler hier tun kann | Was die Flaums selbst tun |
+| --- | --- | --- |
+| Musikzimmer | Die acht Musikschalen anschlagen, Regenlied oder Sonnentanz vormachen und gemeinsam üben | Zum Üben herlaufen, einander zuhören und bekannte Folgen vorspielen |
+| Baumstube | Einen Rückzugsplatz herrichten, kuscheln und vor dem Schlafen eine Erinnerung ansehen | Sich ausruhen, Nähe suchen und andere trösten |
+| Veranda | Das Nest beobachten, Gäste begrüßen und den nächsten Anbau ansehen | Eier wärmen, Besucher empfangen und auf einen Bauplatz aufmerksam machen |
+| Küche | Zutaten auswählen, ein Rezept Schritt für Schritt zeigen und Portionen verteilen | Kochen, für andere decken, teilen und abwaschen |
+| Wintergarten | Die vier Hochbeete anlegen, säen, gießen und ernten. Eine Regenrinne führt Wasser vom Dach zu den Beeten. | Trockenheit erkennen, Wasser holen, nachsäen und die Ernte in die Küche bringen |
+| Garten und Lichtung | Draußen Erdbeeren ernten, turnen, Holz und Saatgut sammeln | Spielen, gemeinsam erkunden und mit Fundstücken heimkehren |
+
+**Musikschalen gibt es ausschließlich im Musikzimmer.** Bild, Berührungsfläche, Klang und freie Spielhandlungen gehören zusammen. Außerhalb des Zimmers weist der Wunsch nach Musik den Weg dorthin. Beim Kochen und Gärtnern gilt dasselbe für Herd und Hochbeete. „Vormachen“ zeigt vor Ort die passenden Handgriffe. Wer eine andere Tätigkeit auswählt, sieht den Weg zum richtigen Zimmer. Essen aus dem Vorrat und unmittelbare Hilfe bei Grundbedürfnissen bleiben überall möglich.
+
+**Übergang für bestehende Familien.** Die drei neuen Arbeitsräume sind in der Grundausstattung zugänglich. Alte Spielstände übernehmen den Aufenthaltsort nach Ortsnamen, alle vier Beetplätze samt Pflanzen, Wasser und Wachstum sowie Rezepte, Portionen, Lieder, Übung und Nestfortschritt. Der Umzug kostet kein Holz. Spätere Ausbauten erweitern diese Räume. Das erste Hochbeet und der Weg zum ersten Ei bleiben mit einem einzigen Flaum erreichbar.
+
+**Hintergrundmusik.** Die [fünf Suno-Beschreibungen](Konzepte/Musik) liegen vor. Sobald die Aufnahmen vorliegen, begleitet das Verandathema auch das ruhende Musikzimmer, das Baumstubenstück die Küche und das Gartenstück den Wintergarten. Die Lichtung erhält ihr eigenes Stück. Nachts klingt das Wiegenlied über Raumgrenzen hinweg. Gleichbleibende Stücke laufen beim Wischen weiter, andere blenden weich über. Beim Vormachen, Nachspielen oder Duett tritt die Begleitung zurück. Musik und Spielgeräusche lassen sich getrennt regeln.
+
+**Spieltest.** Aus der Baumstube zum Musikzimmer wischen, ein Lied zeigen und Pip anschließend bis zum Wintergarten folgen. Unterwegs bleiben die früheren Schalenpositionen stumm. Nach der ersten Ernte geht Pip eine Tür zurück in die Küche. Beim Laden eines älteren Spielstands ist jedes Beet genau einmal vorhanden.
+
+### 0.8.1 · Lebensphasen, Persönlichkeit und persönliche Alben
 
 | Lebensphase | Aussehen und Alltag |
 | --- | --- |
@@ -97,7 +147,51 @@ Das Album zeigt die Übergänge. Persönlichkeit, Beziehungen und erlernte Fähi
 
 **Spieltest.** Ein Junges lernt ein Lied, wird erwachsen und führt es als Greis einem Schlüpfling vor. Nach einem Neustart kennt das Album beide Generationen und das Vorbild des Liedes.
 
-### 0.8.2 · Kindgerechter Abschied ohne Neustart
+#### Persönlichkeit und Beziehung zum Spieler
+
+Neun Eigenschaften beeinflussen, wofür sich ein Flaum entscheidet. **Neugier** und **Mut** führen zu unbekannten Gegenständen und Wegen. **Fürsorglichkeit** und **Geselligkeit** beeinflussen Nestbesuche und die Wahl von Spielpartnern. **Kreativität** und **Verspieltheit** zeigen sich in eigenen Varianten und Spielideen. **Ordnungsliebe**, **Geduld** und **Eigenwilligkeit** bestimmen mit, wann ein Flaum aufräumt, weiterübt oder einen eigenen Vorschlag macht.
+
+Ein kleiner Teil der Veranlagung kann aus der Familie stammen. Erfahrungen und Vorbilder prägen das spätere Verhalten. Am Gesicht erkennt man die momentane Stimmung. Im Steckbrief beschreiben kurze Beobachtungen längerfristige Eigenheiten, etwa „Pip probiert lieber erst allein“. Auch zwei Geschwister mit ähnlicher Veranlagung können verschiedene Gewohnheiten entwickeln.
+
+**Vier mögliche Schwächen mit spürbaren Folgen.** Sie sind unterschiedlich stark ausgeprägt und können neben jeder Stärke auftreten. Ein fürsorglicher Flaum kann zum Beispiel zugleich eifersüchtig sein.
+
+| Eigenschaft und Auslöser | Sichtbare Entscheidung und Folge | Was Spieler und Familie ausprobieren können |
+| --- | --- | --- |
+| Ungeduld bei einer langen Aufgabe | Der Flaum lässt das Rezept halbfertig stehen. Später ruht auch ein Bau am letzten fertigen Schritt, bis jemand übernimmt. | Einen kurzen Handgriff vormachen, sich abwechseln und die nächste Etappe später gemeinsam abschließen |
+| Eifersucht, wenn ein anderer oft im Mittelpunkt steht | Der Flaum zieht sich vom gemeinsamen Spiel zurück und sucht allein Nähe. Beim späteren Duett wartet der Partner kurz und spielt dann solo. | Ein eigenes Begrüßungsritual pflegen oder beide abwechselnd die Melodie beginnen lassen |
+| Schreckhaftigkeit bei Lärm oder Gewitter | Der Flaum sucht Schutz in der Baumstube. Die Ernte kommt später in der Küche an. | Eine ruhige Tätigkeit anbieten oder mit einem vertrauten Flaum den Weg gemeinsam gehen |
+| Unachtsamkeit bei Ablenkung | Beim Gießen landet Wasser neben dem Beet. Die Erde bleibt trocken, eine Pfütze stört reinliche Mitbewohner. | Gemeinsam aufwischen, langsam nachgießen und den Handgriff wiederholen |
+
+Übung, Ruhe und Vertrauen machen solche Situationen leichter. Materialien, gelernte Fähigkeiten und Beziehungen gehen bei einem Missgeschick nicht verloren. Ein abgelehnter Wunsch und eine längere Spielpause lösen keine Strafe aus. Die Grundversorgung bleibt auch mit einem einzelnen Flaum möglich.
+
+**Wiedererkennen.** Jeder Flaum bekommt einen frei wählbaren Spitznamen, eigene Lieblingsbeschäftigungen und eine Beziehung zum Spieler. Wer wiederholt auf seine Signale eingeht, erlebt neue Reaktionen. Pip winkt beim Wiedersehen, Lio klopft den gemeinsam geübten Takt, ein zurückhaltender Flaum rückt langsam näher. Ein Flaum kann selbst zum Spielen einladen, Blickkontakt suchen oder den Spieler zu einer Entdeckung führen. Ein Tipp nimmt die Einladung an. Wer weiter zuschaut, lässt den Flaum selbst entscheiden.
+
+#### Ein emotionales Album pro Flaum
+
+Ein Tipp auf **Porträt → Mein Album** öffnet die persönliche Geschichte. Das Familienalbum verbindet die Geschichten aller Beteiligten. Jedes Bild zeigt den Flaum in seinem damaligen Alter mit Fell, Kleidung, Ort und Begleitern. Ein kurzer Satz hält fest, was er erlebt hat und wie es ihm damit ging. Nur tatsächlich gespielte Ereignisse erzeugen Erinnerungen.
+
+- **Meine ersten Male** sammelt das erste Lied, die erste Suppe, ein selbst gebautes Möbelstück und das erste Geschenk.
+- **Wer mir wichtig ist** zeigt Freundschaften, Geschwister, Vorbilder und gemeinsam bewältigte Erlebnisse. Ein Tipp auf die zweite Figur wechselt zu ihrer Sicht auf denselben Moment.
+- **Was mir geholfen hat** verbindet Frust oder Angst mit der späteren Lösung. Wird eine unterbrochene Aufgabe gemeinsam beendet, ergänzt das Album die vorhandene Erinnerung.
+- **Meine Lieblingsmomente** lässt Bilder anheften und gelernte Melodien noch einmal anhören. Häufige Wiederholungen fasst das Album zusammen. Favoriten bleiben über Alterswechsel und Abschied hinweg erhalten.
+
+> „Beim Gewitter habe ich mich unter der Decke versteckt. Miri ist zu mir gekommen. Als es leiser wurde, sind wir zusammen in die Küche gelaufen.“ – Pip
+
+**Spieltest.** Zwei Flaums reagieren auf dasselbe Gewitter unterschiedlich. Nach dem Neustart findet sich die Begegnung in beiden Alben mit passendem Gesichtsausdruck und eigener Perspektive. Im Familienalbum erscheint sie einmal. Wer die Einladung verpasst hat, erhält keine erfundene Erinnerung.
+
+### 0.8.2 · Geschenke, Familientraditionen und Abschied
+
+**Stand der ersten Fassung.** Die persönlichen Momente zeigen Geschenk, Ort, Lebensphase und Porträt. Die erste musikalische Tradition ist das achtstufige Regenlied. Auch Kochrezepte und Vorbilder werden festgehalten. Eigene Varianten von Begrüßungen und Schlafritualen sowie weitere Überraschungen in späteren Anbauten bleiben geplant.
+
+**Der Flaum beginnt.** Nach einer gemeinsamen Aktivität kann er etwas Passendes aussuchen und von sich aus vorbeibringen. Pip schenkt dem Spieler eine Blume aus dem Garten, später vielleicht eine Zeichnung oder eine Portion seiner ersten Suppe. Das Geschenk lässt sich annehmen, ausstellen oder teilen. Das Album bewahrt die Geschichte, auch wenn die Suppe längst gegessen ist.
+
+**Kleine Überraschungen im Alltag.** Ein Flaum nickt zwischen den Beeten ein, zwei Junge verstecken sich unter einer Decke oder ein Regentropfen lässt ein Blattohr zucken. Später kommen das eigene Spiegelbild im Bad, eine viel zu große Mütze und heimlich aufgehängte Blumen dazu. Solche Szenen ergeben sich aus Ort, Wetter, Alter und Vorlieben. Wer sie einfach beobachtet, muss keine Aufgabe erledigen.
+
+**Was weiterlebt.** Ein Junges kann ein Lied, Rezept, eine Begrüßung, ein Schlafritual oder einen Handgriff von einem älteren Flaum übernehmen. Eine gelungene eigene Variante bekommt einen Platz neben dem Original. Ein einzelner Patzer beim Üben bleibt ein Patzer. Das Album zeigt, wer es wem beigebracht hat. So kann der Spieler Lios erstes Regenlied mit der späteren Version seiner Enkel vergleichen.
+
+**Spieltest.** Ein Junges übernimmt die acht Töne eines Erwachsenen und entwickelt später eine eigene Schlusswendung. Beide Fassungen bleiben abrufbar. Nach dem Abschied des Vorbilds kann der inzwischen erwachsene Flaum seine Variante weitergeben.
+
+#### Kindgerechter Abschied ohne Neustart
 
 Der Tod am Ende eines langen Lebens kündigt sich behutsam an. Die Familie kann vorher noch einmal zusammenkommen und etwa das Lieblingslied spielen. Der Tod geschieht weder während der Abwesenheit noch durch Hunger, Schmutz oder versäumte Pflege.
 
@@ -110,6 +204,62 @@ Wer möchte, pflanzt eine Erinnerungsblume. Die anderen Flaums dürfen traurig s
 **Spieltest.** Den Abschied zuerst in einer großen Familie und danach mit dem letzten Flaum bei null Punkten testen. In beiden Fällen lässt sich derselbe Spielstand nach dem Neustart fortsetzen. Auch ohne lebenden Bewohner kann ein Junges schlüpfen und im bestehenden Zuhause aufwachsen.
 
 **Für Spieltests offen** bleiben die Höhe der Punktbelohnungen, der Preis eines Eis, die Brutzeit und die Dauer der Lebensphasen. Bei der Abstimmung mit Kindern und Begleitpersonen besonders darauf achten, ob der Abschied verständlich ist und keine Schuldgefühle auslöst.
+
+### 0.9.0 · Sichtbare Bauplätze und selbstständiges Bauen
+
+**Wo kann ich bauen?** In der Szene kennzeichnen zwei Holzpflöcke und ein kleines Planschild einen freien Platz. Der Baumodus zeigt dieselbe Stelle im Grundriss und legt die Umrisse des gewählten Anbaus darüber. Freie Plätze zeigen ein Plus, belegte das fertige Zimmer, laufende Arbeiten ein Gerüst. Ein Schloss mit Bildhinweis erklärt, welcher Zugang oder Bauplan noch fehlt. Alle Zustände sind auch ohne Farbe unterscheidbar.
+
+Ein Tipp zeigt **die neue gemeinsame Handlung** als kurze Vorschau, die benötigten und vorhandenen Materialien, die Bauabschnitte und die künftigen Ausgänge. Ein freigeschalteter Bauplan bleibt verfügbar. Wer zuerst die Bühne wählt, kann später auch den Hängegarten bauen. Beim Umbau werden Materialien zurückgegeben und der letzte begehbare Zugang zu einem Raum bleibt erhalten.
+
+**Erster Bau in 0.9.0.** Auf der Veranda ist neben dem Nest ein Platz für eine Zweierschaukel markiert. Der Spieler zeigt, wie man Seile befestigt. Nach dem Bau kann er die Schaukel durch Streichen direkt auf dem Sitz in Bewegung setzen. Ein Wisch auf dem freien Boden wechselt weiter den Raum. Ein Flaum lernt, selbst Schwung zu holen und einen zweiten Flaum einzuladen.
+
+1. **Plan wählen.** Der Spieler bestätigt den Bauplatz. Die Flaums können selbst einen Wunsch äußern und einen Plan vorschlagen. Die Familie entscheidet anschließend, wer wann mitarbeitet.
+2. **Material holen.** Ein Flaum trägt Holz von der Lichtung durch die Nachbarräume zur Baustelle. Dort wächst der sichtbare Stapel. Fehlendes Material erscheint als Bild am Schild.
+3. **Vormachen.** Der Spieler kann an jeder Baustelle jederzeit den nächsten Handgriff langsam und wiederholt zeigen, auch wenn gerade niemand zuschaut. Die Vorschau kostet kein Material. Ein anwesender Flaum kann zusehen und einen eigenen Versuch starten.
+4. **Selbst bauen.** Die Flaums setzen das Gerüst, verbinden Bretter, montieren die Einrichtung und schmücken den Raum. Nur ein tatsächlich von einem Flaum ausgeführter Schritt verändert den Bau. Geübte Flaums beginnen selbst, teilen Aufgaben auf und zeigen sie Jüngeren. Ein einzelner Flaum kann nacheinander alle Schritte lernen und ausführen.
+5. **Pausieren und fortsetzen.** Müdigkeit, Hunger oder eine eigene Idee können den Bau unterbrechen. Werkzeug und Gerüst zeigen die erreichte Stufe. Ein anderer Flaum darf übernehmen. Der Spielstand merkt sich, welches Material bereits verbaut wurde. Bei einem zweiten Helfer wird jedes Brett nur einmal verbraucht.
+6. **Einweihen.** Die Familie probiert gemeinsam die neue Tätigkeit aus. Das erste fertige Werk erscheint mit den beteiligten Flaums im Album. Beim nächsten Besuch kann ein Flaum den Spieler selbst dorthin einladen.
+
+**Wie neue Pläne ins Spiel kommen.** Wenn ein Flaum erstmals ein Ritual selbst ausführt, kann er einen passenden Bauplan und eine Materialkiste entdecken. Ab 0.9.2 zeigt er etwa nach dem ersten selbstständigen Gießen auf das freie Seitengitter des Wintergartens. Die Vorschau zeigt ein Junges, das dort Samen verschenkt.
+
+**Spieltest.** Einen Bauplatz ohne Lesen entdecken und den gleichen Handgriff zweimal vormachen. Holz und Baufortschritt bleiben dabei unverändert. Ein Flaum setzt das erste Brett und geht essen. Nach einem Neustart macht ein anderer weiter. Beide erscheinen im Einweihungsbild. Den Bau auch mit nur einem unerfahrenen Flaum bis zur ersten neuen Interaktion durchspielen.
+
+### Ausbauplan für das Baumhaus
+
+Jeder Ausbau eröffnet eine Handlung für den Spieler, eine erlernbare Fertigkeit und eine Aktivität, die Flaums später selbst beginnen. Die Plätze sind erste Vorschläge für den Grundriss. Ein Anbau am bestehenden Zimmer bleibt durch dessen Eingang erreichbar. Ein neuer Raum erhält vor der Freigabe einen sichtbaren, in beide Richtungen nutzbaren Zugang.
+
+| Etappe und Bauplatz | Ausbau | Was der Spieler vormachen oder gemeinsam tun kann | Was Flaums später selbst tun |
+| --- | --- | --- | --- |
+| 0.9.0 · Seitlicher Balken neben dem Nest | Zweierschaukel | Seile befestigen und die Schaukel anschieben | Schwung holen und einen zweiten Flaum einladen |
+| 0.9.1 · Nische der Baumstube | Badezimmer | Fell bürsten, baden und aus Kräutern Seife mischen | Sich waschen und einander nach der Gartenarbeit das Fell pflegen |
+| 0.9.1 · Zweiter Herdplatz in der Küche | Große Küche | Zutaten frei kombinieren, abschmecken und ein Familienrezept festhalten | Lieblingsgerichte für andere kochen und zu Tisch bitten |
+| 0.9.2 · Werkbank am Verandarand | Werkstatt | Bretter verbinden, Spielzeug bauen und einen Hocker reparieren | Möbel entwerfen, Dinge ausbessern und Spielzeug verschenken |
+| 0.9.2 · Seitengitter des Wintergartens | Hängegarten | Pflanzen kreuzen, Samen sortieren und aus Früchten Farben gewinnen | Ableger pflegen, Saatgut verschenken und Farben ins Atelier bringen |
+| 0.9.3 · Schlafnische neben dem Nest | Kinderzimmer | Vorlesen, ein Mobile bauen und ein Einschlafritual zeigen | Jüngere betreuen, Geschichten weitererzählen und sie in den Schlaf wiegen |
+| 0.9.4 · Dachfenster des Musikzimmers | Klangdach und Bühne | Regentropfen auf die Schalen lenken, ein Duett beginnen und zusammen komponieren | Eine zweite Stimme erfinden und zu dritt auftreten |
+| 0.9.4 · Fensterplatz der Werkstatt | Atelier | Farben mischen, malen und aus einem Lied ein Stoffmuster gestalten | Porträts malen, Kleidung verzieren und Bilder verschenken |
+| 0.9.4 · Lesegalerie der Baumstube | Bibliothek | Ein Bilderbuch aus Albumseiten gestalten und vorlesen | Eigene Geschichten erzählen und Wissen an Junge weitergeben |
+| 0.9.5 · Gartenrand | Spielplatz | Gemeinsam rutschen, balancieren und Fangspiele zeigen | Spielpartner rufen, sich abwechseln und gemeinsam trainieren |
+| 0.9.5 · Breiter Ast an der Veranda | Festplatz | Einladungen gestalten, schmücken und ein Familienwappen wählen | Geburtstage, Einweihungen und ein Fest mit dem Familienlied vorbereiten |
+| 0.9.6 · Bodenluke im Wintergarten | Wurzelkeller | Eine Leiter hinabsteigen, Ernte einlagern und Vorräte einkochen | Vorräte sortieren und Zutaten für die nächste Mahlzeit hinaufbringen |
+| 0.9.6 · Treppenansatz in der Baumstube | Baumkrone | Sterne beobachten, Sternbilder verbinden und Waldtiere entdecken | Fundorte merken und den Spieler zu einer Entdeckung führen |
+| 0.9.7 · Starker Seitenast der Baumkrone | Hängebrücke | Ein Nachbarhaus besuchen, Gäste einladen und Samen tauschen | Freundschaften schließen, Besuche erwidern und neue Rituale mitbringen |
+
+**Gemeinsam auftreten.** Die Bühne bietet Platz für bis zu drei Mitwirkende. Der Festplatz erhält zusätzlich Sitzplätze für die ganze Familie. Auch ein einzelner Flaum kann über Gäste gemeinsam musizieren. Ab 0.9.4 können auch Tagesgäste über die Veranda zum Musizieren kommen.
+
+### 0.9.6–0.9.7 · Über Leitern, Treppen und Brücken
+
+Eine offene Bodenluke mit sichtbaren Sprossen führt vom Wintergarten in den Wurzelkeller. Eine Wendeltreppe verbindet Baumstube und Baumkrone. An diesen Übergängen führt ein Wisch nach oben zur tieferen Szene und ein Wisch nach unten zur höheren. Ein Tipp auf den Einstieg ist ebenfalls möglich. Die erste Benutzung zeigt eine kurze Handbewegung. Der Grundriss zeigt die Ebenen übereinander.
+
+Flaums laufen zum Einstieg, steigen Sprosse für Sprosse oder Stufe für Stufe und kommen am passenden Absatz an. Wer mitwischt, sieht dieselbe Bewegung weiterlaufen. Auch bei einer Lieferung mit vollem Korb, bei Gegenverkehr oder nach einem Neustart bleibt der Weg nachvollziehbar. Die Hängebrücke verbindet zwei Baumhäuser auf derselben Höhe und lässt sich horizontal überqueren.
+
+**Spieltest ab 0.9.7.** Einem Flaum von der Küche durch den Wintergarten die Leiter hinunter folgen. Beim Aufstieg auf halber Höhe speichern. Nach dem Laden den Korb bis zur Küche verfolgen, anschließend über die Baumstube zur Baumkrone und über die Brücke ins Nachbarhaus gehen. Ohne gebaute Verbindung gelangen weder Flaum noch Spieler auf die andere Seite.
+
+### 1.0.0 · Eine Familiengeschichte durchspielen
+
+**Gemeinsamer Spieltest über mehrere Besuche.** Ein einzelner Flaum lernt ein Lied. Er bittet um ein Klangdach und baut es nach dem Vormachen selbst. Später lädt er den Spieler zum Duett ein. Ein Junges übernimmt die Melodie, verändert sie und spielt sie bei einem Familienfest. Nach dem Abschied des ersten Flaums kann die Familie das Lied im Musikzimmer spielen und im persönlichen Album zu seinem Ursprung zurückkehren.
+
+**Woran wir den Spielspaß prüfen.** Finden Kinder einen freien Bauplatz und einen abwandernden Flaum anhand der Bilder? Können sie erzählen, was ihren Flaum besonders macht und warum er gerade eine Pause braucht? Können sie nach einem Ausbau eine konkrete neue gemeinsame Tätigkeit zeigen? Auch ein kurzer Besuch soll mit einem guten Moment enden können, ohne dass während der Abwesenheit etwas verloren geht.
 
 ## Bisherige Entwicklung bis 0.7.0
 

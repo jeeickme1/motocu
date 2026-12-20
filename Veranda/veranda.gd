@@ -3,6 +3,7 @@ extends Node2D
 const Lumi = preload("res://moosflaum.gd")
 const LANDSCAPE = preload("res://art/veranda.png")
 const PORTRAIT = preload("res://art/portrait.png")
+const BLANKET = preload("res://art/blanket.png")
 const PROPS = preload("res://art/objects.png")
 const Controls = preload("res://controls.gd")
 const Sounds = preload("res://sounds.gd")
@@ -15,6 +16,7 @@ signal return_home
 const Slots = preload("res://slots.gd")
 const Diary = preload("res://diary.gd")
 var diary := Diary.new()
+var life := preload("res://life.gd").new()
 var lio: Lumi
 var pip: Lumi
 var residents: Array = []
@@ -32,6 +34,7 @@ func add_resident(animal, load_saved: bool) -> void:
 	add_child(animal)
 	if load_saved:
 		animal.load_from(saved_game)
+	life.join(animal,saved_game,load_saved)
 	animal.cared.connect(remember)
 	animal.tap.connect(strike.bind(animal))
 	animal.greeting.connect(greet.bind(animal))
@@ -146,6 +149,7 @@ var save_path := "user://friendship.cfg"
 
 func total_hearts() -> int:
 	var result := 0
+	for past in diary.departed.values(): result += past.hearts
 	for animal in residents:
 		result += animal.hearts
 	return result
@@ -259,6 +263,7 @@ func expand_garden() -> void:
 
 func save_game() -> Error:
 	diary.save(saved_game)
+	life.save(saved_game)
 	house.save(saved_game)
 	family.save(saved_game)
 	saved_game.set_value("home","previous",previous)
@@ -295,7 +300,11 @@ func toggle_decor(i: int) -> void:
 		queue_redraw()
 		save_game()
 
+func young_pair() -> bool:
+	return cuddling and pair.size() == 2 and pair[0].child and pair[1].child
+
 func hug_spot() -> Vector2:
+	if young_pair(): return size*Vector2(0.5,0.77)
 	return size * Vector2(0.5,0.835 if tall else 0.87)
 
 func can_hug() -> bool:
@@ -303,7 +312,7 @@ func can_hug() -> bool:
 	return local.size() == 2 and rituals.performer == null and rituals.ready_to_try(local[0]) and rituals.ready_to_try(local[1])
 
 func painted_hug() -> bool:
-	return diary.founder.is_empty() and cuddling and hug_time > 0 and lio in pair and pip in pair
+	return lio != null and pip != null and pip.display_name == "Pip" and pip.child and diary.founder.is_empty() and cuddling and hug_time > 0 and lio in pair and pip in pair
 
 func begin_hug() -> void:
 	if not can_hug():
@@ -325,7 +334,7 @@ func update_hug(dt: float) -> void:
 		return
 	hug_time += dt
 	for animal in pair:
-		animal.expression = 1
+		animal.expression = 1 if not young_pair() or hug_time < 1.8 else 9
 		animal.visible = not painted_hug() and animal.room == room
 	if hug_time >= 3.8:
 		end_hug(true)
@@ -342,6 +351,8 @@ func end_hug(completed: bool) -> void:
 	if completed:
 		hugs += 1
 		family.bond(pair[0],pair[1])
+		if family.close_to(pair[0],pair[1]) == 1:
+			life.record(pair[0],"hug",pair[0].display_name+" und "+pair[1].display_name+" kuscheln zum ersten Mal.",{"other":pair[1].display_name})
 		diary.milestone("hug/"+family.key(pair[0],pair[1]),pair[0].display_name+" kuschelt mit "+pair[1].display_name)
 		if pair[0].room == room:
 			controls.show_message(pair[0].display_name+" und "+pair[1].display_name+" kuscheln",5)
@@ -349,6 +360,12 @@ func end_hug(completed: bool) -> void:
 	pair = []
 
 func remember(actor, need: int, fulfilled: bool) -> void:
+	if need in [Lumi.Need.LOVE,Lumi.Need.PLAY,Lumi.Need.SPORT]:
+		var gift := 0 if actor.room == 2 or need == Lumi.Need.SPORT else 1
+		var reason: String = "Nach dem Spielen hat "+actor.display_name+" etwas für dich gemalt."
+		if need == Lumi.Need.LOVE: reason = "Nach dem Streicheln malt "+actor.display_name+" dir ein Bild."
+		if gift == 0: reason = actor.display_name+" hat dir nach eurer Zeit zusammen Blumen gepflückt."
+		life.offer(actor,gift,reason)
 	if fulfilled:
 		diary.points += 1
 	diary.note("Du · "+actor.display_name+" · "+Lumi.ACTIONS[need]+("  +1" if fulfilled else ""))
@@ -415,22 +432,34 @@ func _ready() -> void:
 	add_child(rituals)
 	family.restore(saved_game,hugs)
 	diary.restore(saved_game)
+	life.setup(self,saved_game)
 	lio = Lumi.new()
 	if diary.founder.is_empty():
 		pip = Lumi.new()
 		lio.setup(false,pip)
 		pip.setup(true,lio)
-		add_resident(lio,true)
-		add_resident(pip,true)
-		if family.invited: new_member("Miri",true)
-		if family.born: new_member("Juna",true)
+		if diary.departed.has("Pip"):
+			pip.free()
+			pip = null
+		if diary.departed.has("Lio"):
+			lio.free()
+			lio = null
+		if lio != null: add_resident(lio,true)
+		if pip != null: add_resident(pip,true)
+		if family.invited and not diary.departed.has("Miri"): new_member("Miri",true)
+		if family.born and not diary.departed.has("Juna"): new_member("Juna",true)
 	else:
 		lio.setup(false,null)
 		lio.configure_member(diary.founder,diary.colors,true)
-		add_resident(lio,true)
+		if diary.departed.has(diary.founder):
+			lio.free()
+			lio = null
+		else:
+			add_resident(lio,true)
 		if diary.events.is_empty(): diary.note(diary.founder+" gründet ein Zuhause.")
 	for record in diary.members:
-		add_relative(record,true)
+		if not diary.departed.has(record.who): add_relative(record,true)
+	if residents.is_empty(): diary.ensure_egg()
 	add_child(rear)
 	rear.draw.connect(draw_rear)
 	add_child(furniture)
@@ -497,6 +526,9 @@ func resize_stage() -> void:
 				_: continue
 			if not animal.moving:
 				animal.position = animal.destination
+	# A paused scene also needs the correct depth after rotation.
+	for animal in residents:
+		animal.z_index = roundi(animal.position.y)
 	controls.layout(screen)
 	queue_redraw()
 	front.queue_redraw()
@@ -525,12 +557,19 @@ func cross_floor(actor) -> bool:
 		walker.waypoint = size*Vector2(0.5,lane)
 	return true
 
+func kitchen_rect() -> Rect2:
+	var feet := station(1,Household.COOK,0)
+	return Rect2(feet-Vector2(110,192)*unit,Vector2(220,192)*unit)
+
 func station(place: int, action: int, slot: int) -> Vector2:
+	if action == Household.CLEAN_UP:
+		return size*Household.FLOOR[house.mess_spots[place][slot]]
+	if place == 1 and action == Household.COOK:
+		return size*Vector2(0.55,0.615)
 	if action == Household.WARM: return nest_position()+Vector2(0,75*unit)
 	if place == 0 and slot >= 2 and action in [Household.BUILD,Household.SOW,Household.WATER,Household.HARVEST]:
 		return size*Vector2(0.13 if slot == 2 else 0.87,0.575)
-	if action == Household.CLEAN_UP: return size*Vector2(0.72,0.935)
-	return size*Vector2(0.78 if place == 1 or slot == 1 else 0.22,0.762)
+	return size*Vector2(0.78 if slot == 1 else 0.22,0.762)
 
 func work_spot(actor, action: int, slot: int) -> Vector2:
 	var point := station(actor.room,action,slot)
@@ -539,7 +578,11 @@ func work_spot(actor, action: int, slot: int) -> Vector2:
 	var other = actor.partner
 	if other != null and absf(other.position.x-point.x) < actor.height:
 		side = -1.0 if other.position.x > point.x else 1.0
-	return fit_actor(actor,point+Vector2(side*actor.height*0.54,16*unit))
+	if action in [Household.COOK,Household.CLEAN_UP]:
+		if point.x < actor.height: side = 1.0
+		elif size.x-point.x < actor.height: side = -1.0
+	var offset := 58 if action == Household.COOK else 16
+	return fit_actor(actor,point+Vector2(side*actor.height*0.54,offset*unit))
 
 func home(animal) -> Vector2:
 	return Vector2(size.x/2 + animal.side*(size.x*0.395 - animal.height*0.43),
@@ -581,7 +624,7 @@ func _process(dt: float) -> void:
 		save_game()
 	house.tick(dt)
 	rituals.tick(dt)
-	if time > next_call and daylight.night < 0.65:
+	if not residents.is_empty() and time > next_call and daylight.night < 0.65:
 		next_call = time + randf_range(36,65)
 		var caller = residents.pick_random()
 		caller.invited = true
@@ -592,6 +635,7 @@ func _process(dt: float) -> void:
 		animal.z_index = roundi(animal.position.y)
 		animal.scale = Vector2.ONE*lerpf(0.86,1.07,inverse_lerp(size.y*0.63,size.y*0.93,animal.position.y))
 	update_hug(dt)
+	life.tick(dt)
 	queue_redraw()
 	front.queue_redraw()
 	furniture.queue_redraw()
@@ -609,7 +653,7 @@ func nest_position() -> Vector2:
 	return size*Vector2(0.5,0.52 if tall else 0.54)
 
 func seed_position() -> Vector2:
-	return size*Vector2(0.5,0.547)
+	return Vector2(kitchen_rect().end.x+100*unit,size.y*0.547)
 
 func _draw() -> void:
 	daylight.paint_lights()
@@ -656,10 +700,17 @@ func _draw() -> void:
 		shadow(animal.position,animal.height*animal.scale.x*1.14,0.78-animal.lift/animal.height*2.0)
 	shadow(bowl,221*unit,0.84)
 	shadow(basket,217*unit,0.8)
-	if house.dirt[room] != 0:
-		prop(self,9,station(room,Household.CLEAN_UP,0),138)
 
 func draw_basket() -> void:
+	if young_pair() and hug_time > 0 and pair[0].room == room:
+		var reveal := smoothstep(0.0,0.5,hug_time)*(1-smoothstep(3.1,3.8,hug_time))
+		var h: float = maxf(pair[0].height,pair[1].height)
+		var d := Vector2(1.95,0.72+0.07*sin(5*hug_time))*h*reveal
+		fruit.draw_texture_rect(BLANKET,Rect2(hug_spot()-d*Vector2(0.5,0.86),d),false)
+	for kind in Household.MESSES.size():
+		if house.dirt[room] & (1 << kind):
+			var pos := station(room,Household.CLEAN_UP,kind)
+			Household.draw_mess(fruit,kind,pos,126*unit)
 	fruit.draw_texture_rect_region(PROPS,Rect2(basket-Vector2(93,143)*unit,Vector2(186,159)*unit),Rect2(654,58,589,504))
 
 func draw_weather() -> void:
@@ -723,8 +774,17 @@ func prop(layer: Node2D, id: int, feet: Vector2, width: float, tint := Color.WHI
 	layer.draw_texture_rect_region(Household.ART,Rect2(feet-Vector2(0.5,0.91)*d,Vector2.ONE*d),Household.cell(id),tint)
 
 func draw_rear() -> void:
+	if room == 1 and life.shelf >= 0:
+		life.draw_token(rear,life.cards[life.shelf].gift,size*Vector2(0.26,0.49),142*unit)
+	if room == 0 and life.flower >= 0:
+		life.draw_token(rear,3,size*Vector2(0.79,0.435),130*unit)
 	if room == 0:
 		for i in range(2,house.beds.size()): draw_bed(rear,i,0.84)
+	elif room == 1:
+		var pos := station(1,Household.COOK,0)
+		prop(rear,2,pos,218)
+		if house.pantry.max() > 0:
+			prop(rear,7 if house.pantry[2] else 6,pos-Vector2(81,1)*unit,85)
 
 func draw_bed(layer: Node2D, i: int, depth: float) -> void:
 	var b: Dictionary = house.beds[i]
@@ -748,10 +808,6 @@ func draw_furniture() -> void:
 		var pos := station(room,Household.SOW,i)
 		if room == 0:
 			draw_bed(furniture,i,1.0)
-		elif room == 1 and i == 0:
-			prop(furniture,2,pos,248)
-			if house.pantry.max() > 0:
-				prop(furniture,7 if house.pantry[2] else 6,pos-Vector2(78,2)*unit,102)
 		elif room == 3:
 			if i == 1:
 				pos.x += sin(time*0.8)*50*unit

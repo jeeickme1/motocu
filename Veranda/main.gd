@@ -206,7 +206,7 @@ func _draw() -> void:
 		return
 	face(3,hero-Vector2(32,0),138 if wide else 110)
 	face(7,hero+Vector2(48,18),108 if wide else 87)
-	if wide: text_at("Moosflaums  ·  0.8.0-r3",p+Vector2(132,284),16,Moss)
+	if wide: text_at("Moosflaums  ·  0.8.2",p+Vector2(132,284),16,Moss)
 	if page == View.CONFIRM:
 		var mid := p+(Vector2(425,136) if wide else Vector2(178,310))
 		text_at("Platz %d ersetzen?" % (chosen+1),mid-Vector2(0,52),22)

@@ -1,6 +1,7 @@
 extends Node
 
 const STEPS := 8
+var trial := []
 var slip := -1
 var difficulty := 1
 const MODES := ["Sanft", "Normal", "Knifflig"]
@@ -77,6 +78,12 @@ func begin(actor, lesson: int, spontaneous: bool) -> void:
 	var skill: Dictionary = actor.skills[lesson]
 	slip = randi_range(0,skill.notes.size()-1) if randf() < error_chance(actor,lesson) else -1
 	kind = lesson
+	# Try a deliberate new ending only after two clean renditions of an inherited tune.
+	# Until the last beat succeeds, neither the original nor the archive changes.
+	trial = []
+	if kind == Kind.RAIN and skill.notes.size() == STEPS and skill.source != "Dir" and skill.get("clean",0) >= 2 and not skill.has("original"):
+		trial = skill.notes.duplicate()
+		trial[STEPS-1] = (trial.back()+2)%8
 	solo = spontaneous
 	beat = 0
 	next_beat = 0.85
@@ -122,6 +129,14 @@ func finish() -> void:
 	if slip >= 0:
 		actor.frustration = minf(1,actor.frustration+0.33)
 		skill.errors = skill.get("errors",0) + 1
+	if slip < 0 and kind == Kind.RAIN:
+		skill.clean = skill.get("clean",0)+1
+		if not trial.is_empty():
+			skill.original = skill.notes.duplicate()
+			skill.notes = trial.duplicate()
+			scene.life.tune(actor,skill,true)
+		elif skill.clean == 1:
+			scene.life.tune(actor,skill,false)
 	if solo:
 		skill.solo += 1
 	actor.joy = minf(1,actor.joy + 0.25)
@@ -183,7 +198,7 @@ func tick(dt: float) -> void:
 			finish()
 			return
 		var skill: Dictionary = performer.skills[kind]
-		last_note = skill.notes[beat]
+		last_note = skill.notes[beat] if trial.is_empty() else trial[beat]
 		if beat == slip:
 			var count := signs(kind,skill.notes.size()).size()
 			last_note = (last_note+1)%count
@@ -203,7 +218,8 @@ func tick(dt: float) -> void:
 		if not ready_to_try(actor):
 			continue
 		for lesson in actor.skills:
-			if actor.skills[lesson].count == 0:
+			var skill: Dictionary = actor.skills[lesson]
+			if skill.count == 0 or (lesson == Kind.RAIN and skill.source != "Dir" and skill.notes.size() == STEPS and not skill.has("original") and skill.count < 4 and actor.praise_time <= 0):
 				begin(actor,lesson,false)
 				return
 	if scene.time >= next_example and weather_event < 0:
@@ -221,7 +237,7 @@ func tick(dt: float) -> void:
 	var preferred = scene.pip if weather_event == Kind.SUN and scene.pip != null else scene.lio
 	var order: Array = scene.residents.duplicate()
 	order.erase(preferred)
-	order.push_front(preferred)
+	if preferred != null: order.push_front(preferred)
 	for actor in order:
 		if not ready_to_try(actor) or not actor.skills.has(weather_event):
 			continue
