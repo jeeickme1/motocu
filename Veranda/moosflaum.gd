@@ -3,10 +3,10 @@ extends Node2D
 signal tap
 signal greeting
 signal cared(actor, need: int, fulfilled: bool)
-enum Need { FOOD, REST, PLAY, LOVE }
-const WISHES := ["Ich habe Hunger.", "Ich bin müde.", "Spielst du mit mir?", "Streichelst du mich?"]
-const ACTIONS := ["Füttern", "Ausruhen", "Spielen", "Streicheln"]
-enum Mood { WATCH, WAVE, SNACK, SLEEP, DRUM, CHASE, EXPLORE }
+enum Need { FOOD, REST, PLAY, LOVE, SPORT }
+const WISHES := ["Ich habe Hunger.", "Ich bin müde.", "Spielst du mit mir?", "Streichelst du mich?", "Lass uns hüpfen!"]
+const ACTIONS := ["Füttern", "Ausruhen", "Spielen", "Streicheln", "Sport"]
+enum Mood { WATCH, WAVE, SNACK, SLEEP, DRUM, CHASE, EXPLORE, TRAIN }
 const EXPRESSIONS = preload("res://art/rituals.png")
 const FUR = preload("res://fur.gdshader")
 const LIO = preload("res://art/lio.png")
@@ -55,12 +55,16 @@ var praise_time := 0.0
 var praise_kind := -1
 var look_time := 0.0
 var expression := -1
-var likes := [0,0,0,0]
+var likes := [0,0,0,0,0]
+var fitness := 0.57
+var workouts := 0
+var room := 0
+var next_trip := 0.0
 
 func favorite() -> String:
 	if likes.max() == 0:
 		return "Falter jagen" if child else "Trommeln"
-	return ["Erdbeeren", "Nickerchen", "Falter jagen", "Streicheln"][likes.find(likes.max())]
+	return ["Erdbeeren", "Nickerchen", "Falter jagen", "Streicheln", "Sport"][likes.find(likes.max())]
 
 func traits() -> String:
 	return "Verspielt und anhänglich" if child else "Neugierig und musikalisch"
@@ -70,26 +74,36 @@ func save_to(data: ConfigFile) -> void:
 	data.set_value(display_name,"needs",levels())
 	data.set_value(display_name,"skills",skills)
 	data.set_value(display_name,"likes",likes)
+	data.set_value(display_name,"workouts",workouts)
+	data.set_value(display_name,"room",room)
 
 func load_from(data: ConfigFile) -> void:
 	hearts = maxi(0,int(data.get_value("friendship",display_name,0)))
 	var values: Array = data.get_value(display_name,"needs",levels())
-	if values.size() == 4:
+	room = clampi(data.get_value(display_name,"room",0),0,2)
+	workouts = data.get_value(display_name,"workouts",0)
+	if values.size() == 5:
+		fitness = clampf(values[4],0,1)
+	if values.size() >= 4:
 		hunger = clampf(1-values[0],0,1)
 		energy = clampf(values[1],0,1)
 		joy = clampf(values[2],0,1)
 		affection = clampf(values[3],0,1)
 	likes = data.get_value(display_name,"likes",likes)
+	if likes.size() == 4:
+		likes.append(0)
 	skills = data.get_value(display_name,"skills",{})
 
 # All meters read in the same direction. Full means satisfied.
 func levels() -> Array[float]:
-	return [1.0 - hunger, energy, joy, affection]
+	return [1.0 - hunger, energy, joy, affection, fitness]
 
 func wish() -> int:
 	if care >= 0 or mood in [Mood.SNACK,Mood.SLEEP]:
 		return -1
 	var values := levels()
+	if not fit_to_train():
+		values[Need.SPORT] = 1.0
 	var weakest := values.find(values.min())
 	return weakest if values[weakest] < 0.5 else -1
 
@@ -98,9 +112,14 @@ func activity() -> String:
 		return "Unterwegs"
 	if care == Need.LOVE:
 		return "Genießt die Nähe"
-	return ["Schaut sich um","Winkt","Knabbert","Schläft","Trommelt","Spielt","Schnuppert"][mood]
+	return ["Schaut sich um","Winkt","Knabbert","Schläft","Trommelt","Spielt","Schnuppert","Trainiert"][mood]
+
+func fit_to_train() -> bool:
+	return energy >= 0.32 and hunger < 0.83 and mood not in [Mood.SLEEP,Mood.SNACK,Mood.TRAIN]
 
 func available(need: int) -> bool:
+	if mood == Mood.TRAIN or (need == Need.SPORT and not fit_to_train()):
+		return false
 	return care == -1 and levels()[need] < 0.96 and not (
 		(need == Need.FOOD and mood == Mood.SNACK) or
 		(need == Need.REST and mood == Mood.SLEEP))
@@ -118,6 +137,7 @@ func offer(need: int, scene) -> bool:
 		Need.REST: start(Mood.SLEEP, scene.home(self), 6.0)
 		Need.PLAY: start(Mood.CHASE, scene.garden(self), 4.0)
 		Need.LOVE: start(Mood.WATCH, position, 2.4)
+		Need.SPORT: start(Mood.TRAIN,scene.garden(self),5.0)
 	return true
 
 func finish_care() -> void:
@@ -128,6 +148,7 @@ func finish_care() -> void:
 		Need.REST: energy = 1.0
 		Need.PLAY: joy = 1.0
 		Need.LOVE: affection = 1.0
+		Need.SPORT: fitness = 1.0
 	care = -1
 	reward_time = 2.1
 	last_reward = fulfilled
@@ -139,6 +160,7 @@ func finish_care() -> void:
 
 func setup(is_child: bool, other) -> void:
 	child = is_child
+	next_trip = 35.0 if child else 54.0
 	curiosity = 0.65 if child else 0.93
 	playfulness = 0.94 if child else 0.45
 	sociability = 0.86 if child else 0.54
@@ -178,8 +200,10 @@ func choose(scene) -> void:
 	# Life runs on local needs. Invitations wait while eating or napping.
 	if energy < 0.16:
 		start(Mood.SLEEP, home, randf_range(7.5, 12.0))
-	elif hunger > 0.93 and partner.mood != Mood.SNACK:
+	elif hunger > 0.93 and (partner == null or partner.mood != Mood.SNACK):
 		start(Mood.SNACK, scene.picnic(self), randf_range(4.0, 6.0))
+	elif fitness < 0.29 and fit_to_train():
+		start(Mood.TRAIN,scene.garden(self),5.0)
 	elif affection < 0.08 + 0.08*sociability:
 		start(Mood.WAVE, scene.instrument(self), 2.5)
 	elif joy < 0.16:
@@ -214,7 +238,8 @@ func update_life(dt: float, scene) -> void:
 		next_blink = randf_range(2.2,5.1)
 	reward_time = maxf(0,reward_time-dt)
 	hunger = minf(1, hunger + dt * (0.016 if child else 0.012))
-	energy = maxf(0, energy - dt * (0.018 if moving else 0.011))
+	fitness = maxf(0,fitness - dt*0.006)
+	energy = maxf(0, energy - dt * (0.022 - 0.008*fitness if moving else 0.011))
 	joy = maxf(0, joy - dt * (0.023 if child else 0.018))
 	affection = maxf(0, affection - dt * (0.006+0.009*sociability))
 	if answer > 0:
@@ -253,7 +278,7 @@ func update_life(dt: float, scene) -> void:
 					beat += 1
 					since_hit = 0.0
 					tap.emit()
-					if beat == 1 and not invited:
+					if beat == 1 and not invited and partner != null:
 						partner.react()
 				if age > 0.25 and age < 3.08:
 					frame = 6
@@ -270,6 +295,17 @@ func update_life(dt: float, scene) -> void:
 					lift = sin(PI * age/0.56) * height * 0.093
 				if age <= dt and mood == Mood.WAVE:
 					greeting.emit()
+			Mood.TRAIN:
+				# Five jumps with a short crouch and landing between flights.
+				var phase := clampf((fmod(age,1.0)-0.18)/0.64,0,1)
+				frame = 4 if phase > 0 and phase < 1 else 6
+				lift = height*0.26*4*phase*(1-phase)
+				energy = maxf(0,energy-dt*0.032)
+				hunger = minf(1,hunger+dt*0.016)
+				joy = minf(1,joy+dt*0.05)
+				fitness = minf(1,fitness+dt*(0.19 if room == 2 else 0.15))
+				if remaining <= 0:
+					workouts += 1
 			Mood.EXPLORE:
 				if age < 1.45:
 					frame = 6

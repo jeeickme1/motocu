@@ -38,6 +38,7 @@ func test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	test_care()
 	test_learning()
+	test_sport()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -130,6 +131,7 @@ func test_learning() -> void:
 	var pip = scene.pip
 	check(scene.total_hearts() == 2 and lio.skills.is_empty(), "Import 0.2.0 hearts")
 	ui.click(ui.tool_rect(2).get_center())
+	ui.click(ui.page_tab(1).get_center())
 	for i in 2:
 		ui.click(ui.panel_rect(i).get_center())
 	check(scene.decor == [true,false], "Unlock cushions only")
@@ -137,21 +139,22 @@ func test_learning() -> void:
 	ui.click(ui.tool_rect(0).get_center())
 	advance(scene,2)
 	check(scene.time == 0, "Lesson pauses world")
-	for value in [1,0,1]:
+	for value in [1,0,1,1,0]:
 		ui.click(ui.panel_rect(2,value).get_center())
 	check(scene.weather == 0 and teacher.performer == lio and teacher.witness == pip, "Lesson starts")
+	teacher.slip = -1
 	check(not teacher.praise(lio) and pip.skills.is_empty(), "No premature credit")
 	advance(scene,4)
-	check(lio.skills[0].count == 1 and lio.skills[0].notes == [1,0,1], "Play demonstrated rhythm")
+	check(lio.skills[0].count == 1 and lio.skills[0].notes == [1,0,1,1,0], "Play demonstrated rhythm")
 	check(pip.skills[0].source == "Lio" and pip.skills[0].count == 0, "Observe before trying")
 	ui.click(ui.praise_rect(lio).get_center())
 	check(not teacher.praise(lio) and lio.skills[0].praise == 1, "One praise per performance")
-	advance(scene,6)
+	advance(scene,7)
 	check(pip.skills[0].count == 1 and pip.praise_time > 0, "Pip imitates Lio")
 	# Skip ordinary activities while checking the second lesson and interrupted observation.
 	pip.start(Lumi.Mood.WATCH,pip.position,3.0)
 	lio.start(Lumi.Mood.WATCH,lio.position,3.0)
-	check(teacher.teach(pip,1,[0,1,1],[0.65,0.4]), "Teach dance")
+	check(teacher.teach(pip,1,[0,1,1,1,0],[0.65,0.4,0.45,0.5]), "Teach dance")
 	check(scene.offer(Lumi.Need.LOVE,lio), "Interrupt observer")
 	advance(scene,5)
 	check(not lio.skills.has(1) and pip.skills[1].count == 1, "Partial observation cannot teach")
@@ -168,7 +171,7 @@ func test_learning() -> void:
 	restored.save_path = save_path
 	root.add_child(restored)
 	check(restored.hugs == 1 and restored.decor == [true,true], "Remember furniture and relationship")
-	check(restored.lio.skills[0].praise == 1 and restored.pip.skills[1].delays == [0.65,0.4], "Remember rhythm, tempo and praise")
+	check(restored.lio.skills[0].praise == 1 and restored.pip.skills[1].delays == [0.65,0.4,0.45,0.5], "Remember rhythm, tempo and praise")
 	check(restored.pip.skills[0].source == "Lio", "Remember teacher")
 	restored.lio.hunger = 0.2
 	restored.lio.energy = 0.9
@@ -179,3 +182,51 @@ func test_learning() -> void:
 	check(restored.lio.skills[0].solo == 1, "Rain prompts autonomous recall")
 	restored.free()
 	print("Learning tests passed" if not failed else "Learning tests failed")
+
+func test_sport() -> void:
+	var old := ConfigFile.new()
+	old.set_value("Lio","needs",[0.9,0.9,0.8,0.8])
+	old.set_value("Lio","likes",[0,0,0,1])
+	old.set_value("Lio","skills",{0:{"notes":[0,1,0],"delays":[0.5,0.5],"source":"Dir","count":1,"solo":0,"praise":0}})
+	old.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var lio = scene.lio
+	var pip = scene.pip
+	var song = scene.rituals
+	song.begin(lio,0,false)
+	song.slip = 1
+	advance(scene,2)
+	check(song.beat == 2 and song.last_note == 0, "Actually plays a wrong note")
+	advance(scene,2)
+	check(lio.skills[0].notes == [0,1,0] and not pip.skills.has(0), "Old song preserved, no teaching mistakes")
+	check(song.praise(lio) and lio.skills[0].praise == 0, "Retry mistaken attempt")
+	song.slip = -1
+	advance(scene,4)
+	check(pip.skills.has(0), "Learn after retry")
+	lio.fitness = 0.24
+	var energy: float = lio.energy
+	check(scene.offer(Lumi.Need.SPORT,lio),"Start sport")
+	advance(scene,7)
+	check(lio.workouts == 1 and lio.energy < energy and lio.fitness > 0.95 and lio.hearts == 1,"Jump exercise and reward")
+	lio.next_trip = 0
+	lio.praise_time = 0
+	lio.start(Lumi.Mood.WATCH,lio.position,1.0)
+	scene.travel(lio)
+	check(lio.room != pip.room and lio.partner == null and not lio.visible,"Independent rooms")
+	scene.visit(2)
+	scene.tend()
+	scene.tend()
+	advance(scene,15)
+	scene.tend()
+	scene.expand_garden()
+	check(scene.expanded and scene.berries == 0, "Garden harvest and upgrade")
+	scene.save_game()
+	scene.free()
+	var restored := Scene.instantiate()
+	restored.save_path = save_path
+	root.add_child(restored)
+	check(restored.expanded and restored.lio.workouts == 1 and restored.room == 2, "Home and fitness saved")
+	restored.free()
+	print("Sport and home tests passed" if not failed else "Errors found")
