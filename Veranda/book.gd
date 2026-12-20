@@ -4,9 +4,9 @@ const Diary = preload("res://diary.gd")
 const H = preload("res://household.gd")
 const TOPICS := ["Orte","Wünsche","Vormachen","Hochbeet","Kochen","Sauberkeit","Gefühle","Übung","Kleidung","Familie","Nest","Punkte"]
 const WORDS := [
-	"Wische über den Boden, um den Ort zu wechseln. Die Flaums gehen ihre eigenen Wege.",
+	"Wische zum Ortswechsel. Ein Tag mit Nacht dauert 15 Minuten. In Menüs steht die Zeit still.",
 	"Die Blase zeigt, was deinem Flaum fehlt. Eine Beere aus dem Korb stillt seinen Hunger.",
-	"Tippe auf die Schale oder zeige unter Vormachen fünf Töne. Wer zuschaut, kann die Folge lernen.",
+	"Spiele acht Töne oder tippe acht Tanzschritte. Junge Flaums lernen die Folge beim Zuschauen.",
 	"Auf der Lichtung findest du Holz und Samen. Die Gießkanne oder Regen lässt dein Beet wachsen.",
 	"Eine Möhre und Kräuter ergeben in der Baumstube zwei Portionen Suppe. Ihr könnt sie teilen.",
 	"Einige Flaums stören sich schon an Krümeln. Unter Putzen könnt ihr zusammen aufräumen.",
@@ -14,10 +14,10 @@ const WORDS := [
 	"Übung gibt Sicherheit. Auch nach einer langen Spielzeit ohne Übung kennt dein Flaum das Rezept.",
 	"Hut und Tuch kannst du kombinieren. Die eigenen Fellfarben bleiben unter der Kleidung erhalten.",
 	"Eine Samenkapsel erbt Fell und Ohren von beiden Eltern. Lieder lernt ein Junges beim Zuschauen.",
-	"Für fünf Punkte bekommst du ein Ei. Nach 45 Sekunden Spielzeit schlüpft dein Flaum von selbst.",
+	"Ein Ei kostet fünf Punkte und braucht 15 Spielminuten. Nestwärme verkürzt die Brut.",
 	"Erfüllte Wünsche, neue Lektionen und gemeinsame Erfolge bringen Punkte. Deine Herzen bleiben dir."
 ]
-enum View { CLOSED, GUIDE, NEST, HISTORY }
+enum View { CLOSED, GUIDE, NEST, HISTORY, STOCK }
 var view := View.CLOSED
 var prior := View.CLOSED
 var topic := -1
@@ -28,6 +28,7 @@ var game
 var diary
 var hint := ""
 var tutorial := -1
+var dry_bed := -1
 var age := 0.0
 var next_tip := 1.0
 
@@ -58,6 +59,7 @@ func open(page: View, index := -1) -> void:
 	ui.ui.queue_redraw()
 
 func context() -> int:
+	if view == View.STOCK: return 3
 	if view == View.NEST: return 10
 	if view == View.HISTORY: return 9
 	if ui.panel == ui.Page.DAILY: return [3,4,5,8,7][ui.daily.tab]
@@ -141,6 +143,9 @@ func preview(p: Vector2, w: float) -> void:
 func paint() -> void:
 	ui.backdrop()
 	var origin: Vector2 = ui.card_rect().position
+	if view == View.STOCK:
+		paint_stock()
+		return
 	if view == View.GUIDE:
 		sprite(6,origin+Vector2(37,28),42)
 		ui.label("Almanach" if topic < 0 else TOPICS[topic],origin+Vector2(70,36),21,ui.PINE,true)
@@ -177,10 +182,13 @@ func paint() -> void:
 	if count > 0: ui.box(Rect2(p+Vector2(-111,19),Vector2(222*minf(1,count),14)),7,ui.MOSS)
 	var msg := "Noch %d Punkte bis zum Ei" % (Diary.PRICE-diary.points) if count < 1 else "Dein Ei ist bereit!"
 	if diary.points == Diary.PRICE-1: msg = "Noch 1 Punkt bis zum Ei"
-	if busy: msg = "Schlüpft in %d Spielsekunden" % ceili(Diary.DURATION-diary.egg.age)
+	if busy: msg = "Schlüpft in %s Min." % diary.remaining()
 	elif diary.full(): msg = "Alle Schlafplätze sind belegt."
 	ui.label(msg,p+Vector2(0,60),15,ui.PINE,true,true)
-	ui.label("Schließe das Nest zum Brüten." if busy else "Erfülle Wünsche und zeige Neues.",p+Vector2(0,86),14,ui.MOSS,false,true)
+	var advice := "Schließe das Nest zum Brüten." if busy else "Erfülle Wünsche und zeige Neues."
+	if busy and diary.egg.has("carer"):
+		advice = "Zuletzt gewärmt von "+diary.egg.carer
+	ui.label(advice,p+Vector2(0,86),14,ui.MOSS,false,true)
 	ui.label(hint,p+Vector2(0,111),13,ui.MOSS,true,true)
 	var left := "Zur Familie"
 	if diary.founder != "": left = "Gast einladen" if diary.partner() == "" else "Kapsel · 1 Beere"
@@ -191,6 +199,25 @@ func paint() -> void:
 		var r := action(1)
 		ui.ui.draw_arc(r.position+Vector2(23,24),13,0,TAU,32,ui.GOLD,2,true)
 		ui.icon(6,r.position+Vector2(23,24),20)
+
+func paint_stock() -> void:
+	var h = game.house
+	var p: Vector2 = ui.card_rect().position
+	ui.label("Vorräte",p+Vector2(22,38),22,ui.PINE,true)
+	var titles := ["Holz","Beeren","Möhren","Kräuter","Beerensamen","Möhrensamen","Kräutersamen","Obststücke","Beerenmus","Kräutersuppe"]
+	var values: Array = [h.wood,game.berries,h.carrots,h.herbs]+h.seeds+h.pantry
+	for i in titles.size():
+		var r := rect(14+(i/5)*(275 if ui.wide else 166),57+(i%5)*(36 if ui.wide else 64),270 if ui.wide else 161,33 if ui.wide else 58)
+		ui.box(r,12,Color("f6e8c8"))
+		var at := r.position+Vector2(18,r.size.y/2)
+		if i<4: ui.stock_icon(i,at,28)
+		elif i<7: ui.icon(7,at,27)
+		elif i==7: ui.icon(2,at,27)
+		else: ui.item(i-2,at,29)
+		ui.label(titles[i],at+Vector2(17,4),14 if ui.wide else 12,ui.PINE,true)
+		ui.label(str(values[i]),Vector2(r.end.x-19,at.y+4),13,ui.MOSS,true,true)
+	tag(action(0),"Zur Lichtung",false)
+	tag(action(1),"Hochbeete")
 
 func person(i: int) -> Rect2:
 	var step := (544 if ui.wide else 324)/maxi(3,game.residents.size())
@@ -220,6 +247,15 @@ func click(p: Vector2) -> void:
 	var card: Rect2 = ui.card_rect()
 	if not card.has_point(p) or p.distance_to(card.position+Vector2(card.size.x-28,28)) < 24:
 		close()
+		return
+	if view == View.STOCK:
+		if action(0).has_point(p):
+			close()
+			game.visit(3)
+		elif action(1).has_point(p):
+			close()
+			game.visit(0)
+			ui.daily.open(ui,0)
 		return
 	if view == View.GUIDE:
 		if topic < 0:
@@ -288,7 +324,12 @@ func tick(dt: float) -> void:
 	if game.time < next_tip or tutorial >= 0: return
 	var tips := [0] if game.room == 0 else []
 	if diary.points >= Diary.PRICE and diary.egg.is_empty(): tips.append(10)
-	if game.room == 0 and (game.house.bed_action(0) == H.WATER or game.house.bed_action(1) == H.WATER): tips.append(3)
+	if game.room == 0:
+		for i in game.house.beds.size():
+			if game.house.bed_action(i) == H.WATER:
+				dry_bed = i
+				tips.append(3)
+				break
 	if game.house.dirt[game.room] != 0 and game.here().any(func(a): return a.frustration > 0.38): tips.append(5)
 	if game.here().any(func(a): return game.rituals.can_watch(a)): tips.append(2)
 	for id in tips:
@@ -308,8 +349,7 @@ func paint_tip() -> void:
 			ui.ui.draw_texture_rect_region(game.ROOMS,r,Rect2(0,0,1254,625))
 		2: p = game.to_global(game.bowl-Vector2(0,44)*game.unit)/ui.factor
 		3:
-			var bed := 0 if game.house.bed_action(0) == H.WATER else 1
-			p = game.to_global(game.station(0,H.WATER,bed)-Vector2(0,155)*game.unit)/ui.factor
+			p = game.to_global(game.station(0,H.WATER,dry_bed)-Vector2(0,155)*game.unit)/ui.factor
 			ui.item(8,p,62)
 		5:
 			p = ui.daily_button().get_center()

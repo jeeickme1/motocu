@@ -4,7 +4,9 @@ const Family = preload("res://family.gd")
 const H = preload("res://household.gd")
 const ART = preload("res://art/stories.png")
 const PRICE := 5
-const DURATION := 45.0
+const DURATION := 900.0
+const WARM_BONUS := 15.0
+const CARE_INTERVAL := 90.0
 const LIMIT := 6
 const NAMES := ["Fini","Taro","Nela","Kimi","Lumi","Oli","Yori","Mila"]
 const FIELDS := ["founder","colors","members","egg","points","events","rewards","seen"]
@@ -19,6 +21,16 @@ var seen := {}
 
 func restore(data: ConfigFile) -> void:
 	for key in FIELDS: set(key,data.get_value("diary",key,get(key)))
+
+	# Retain the fraction of incubation already completed in older saves.
+	if not egg.is_empty() and not egg.has("duration"):
+		egg.age = clampf(egg.age/45.0,0,1)*DURATION
+		egg.duration = DURATION
+		egg.erase("next_care")
+
+func remaining() -> String:
+	var left := ceili(maxf(0,DURATION-egg.age))
+	return "%d:%02d" % [left/60,left%60]
 
 func save(data: ConfigFile) -> void:
 	for key in FIELDS: data.set_value("diary",key,get(key))
@@ -72,7 +84,7 @@ func begin(scene, capsule := false) -> bool:
 		if points < PRICE: return false
 		points -= PRICE
 		genes = Family.inherit(Family.PARENTS[0],Family.PARENTS[1])
-	egg = {"who":next_name(),"genes":genes,"capsule":capsule,"age":0.0}
+	egg = {"who":next_name(),"genes":genes,"capsule":capsule,"age":0.0,"duration":DURATION}
 	seen[10] = true
 	if scene.save_game() != OK:
 		if capsule: scene.berries += 1
@@ -80,6 +92,23 @@ func begin(scene, capsule := false) -> bool:
 		egg = {}
 		return false
 	return true
+
+func observe(child, adult, activity: String) -> void:
+	var key: String = "watch/"+child.display_name+"/"+adult.display_name+"/"+activity
+	if rewards.has(key): return
+	rewards[key] = true
+	note(child.display_name+" schaut bei "+adult.display_name+" zu · "+activity)
+
+func warm(scene, actor) -> void:
+	if egg.is_empty(): return
+	egg.age = minf(DURATION-0.1,egg.age+WARM_BONUS)
+	egg.next_care = egg.age+CARE_INTERVAL
+	egg.carer = actor.display_name
+	egg.visits = egg.get("visits",0)+1
+	actor.affection = minf(1,actor.affection+0.12)
+	note(actor.display_name+" wärmt das Nest von "+egg.who)
+	scene.save_game()
+	if scene.room == 0: scene.controls.show_message(actor.display_name+" wärmt das Nest · 15 s schneller",5)
 
 func tick(scene, dt: float) -> void:
 	if egg.is_empty(): return

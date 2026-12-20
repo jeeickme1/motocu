@@ -6,9 +6,23 @@ In Motocu gründest du deine eigene Moosflaum-Familie. Du kannst einen Flaum ges
 
 ## Spielen
 
-[Android-Spiel 0.8.0 herunterladen](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
+[Android-Spiel 0.8.0-r3 herunterladen](../build/Motocu-0.8.0-r3.apk) · [Version 0.8.0-r2](../build/Motocu-0.8.0-r2.apk) · [Version 0.8.0](../build/Motocu-0.8.0.apk) · [Version 0.7.0](../build/Motocu-0.7.0.apk) · [Version 0.5.0](../build/Motocu-0.5.0.apk) · [Version 0.4.0](../build/Motocu-0.4.0.apk) · [Version 0.3.0](../build/Motocu-0.3.0.apk) · [Version 0.2.0](../build/Motocu-0.2.0.apk) · [Frühere Beobachtungsdemo 0.1.0](../build/Motocu-0.1.0.apk)
 
-### In 0.8.0 die erste Familie gründen
+### 0.8.0-r3 · Ein Tag im Baumhaus
+
+Ein kompletter Tag mit Nacht dauert **15 Minuten aktive Spielzeit**. Neue Familien starten um 08:00 Uhr. Oben zwischen **Vormachen** und **Orte** siehst du die Uhrzeit. Mit derselben Taste kannst du Regen rufen oder den Himmel aufklaren lassen. Das Wetter wechselt auch von selbst. Auf zwei klare Minuten folgt eine Minute Regen.
+
+Morgens fällt weiches Licht auf die Veranda. Zum Abend wird es rötlich. Nachts schimmern Fenster und Laternen, draußen funkeln Sterne und Lichtpunkte. In der Baumstube fällt Mondlicht durch das runde Fenster. Die Flaums legen nachts längere Schlafpausen ein. Vogelrufe verstummen.
+
+Die Bedürfnisse verändern sich im Alltag langsamer und die Flaums bleiben länger an einem Ort. Bei einer offenen Karte, in der Pause und im Hauptmenü ruht die Zeit. Jede Familie behält ihre eigene Uhrzeit und ihr Wetter. Beim ersten Laden älterer Spielstände bleibt der prozentuale Fortschritt von Eiern und Samenkapseln erhalten.
+
+### 0.8.0-r2 · Gemeinsame Gartenarbeit
+
+- **Vorräte** findest du oben im Bild. Von links nach rechts siehst du Holz, Beeren, Möhren, Kräuter, Samen und fertige Portionen. Tippe auf die Leiste, um die genauen Mengen je Sorte zu sehen oder direkt zu den Hochbeeten und zur Lichtung zu gelangen.
+- **Vier Hochbeete** stehen zur Auswahl. Die zwei bisherigen Beete eines alten Spielstands bleiben erhalten. Wähle im Beetmenü einen freien Platz mit **+ Bau** und tippe auf **Bauen · 2 Holz**. Das funktioniert auch während der Arbeit an einem anderen Beet. Fehlt Holz, bringt dich **Holz holen** zur Lichtung.
+- **Lernen in der Familie** kannst du im Familienalbum verfolgen. Erwachsene zeigen dem Nachwuchs bekannte Lieder und Tänze. Bei einer gelungenen Garten-, Küchen- oder Putzaufgabe lernen zuschauende Junge besonders schnell von einem Erwachsenen.
+
+### Die erste Familie gründen
 
 1. Wähle im Hauptmenü einen freien der drei Plätze. Gib deinem Flaum einen Namen mit bis zu sechs Buchstaben und wähle Fell und Blattohren. **Los geht’s** startet die Familie. Auf dem Startbildschirm siehst du die zuletzt gespeicherte Zeit und die Porträts deiner Flaums.
 2. Wische nach links oder rechts über die Szene, um die Veranda, die Baumstube, den Garten und die Lichtung zu besuchen. **Orte** und der Zurück-Pfeil funktionieren weiterhin. Über **Pause → Zum Hauptmenü** speicherst du und wechselst die Familie. Sind alle Plätze belegt, fragt das Spiel vor dem Ersetzen nach.
@@ -21,7 +35,7 @@ Für einen erfüllten Wunsch erhältst du einen Stern und ein Herz. Wenn ein Fla
 
 Ein möglicher Weg mit einem einzigen Flaum führt über den ersten Hungerwunsch, die erste Ernte im Garten und das erste Hochbeet. Zeige deinem Flaum dann das Säen und anschließend das Fegen. Achte darauf, dass er anwesend ist und zuschaut.
 
-Öffne das **Nest** neben dem Buch und wähle **Ei · 5 Punkte**. Auf der Veranda wackelt das Ei, die Schale bricht auf und nach **45 aktiven Spielsekunden** schlüpft der Nachwuchs. Wenn du liest, pausierst oder eine andere Familie spielst, ruht die Brut. Solange das Nest belegt ist, bleiben deine Punkte erhalten.
+Öffne das **Nest** neben dem Buch und wähle **Ei · 5 Punkte**. Auf der Veranda wackelt das Ei, die Schale bricht auf und nach spätestens **15 aktiven Spielminuten** schlüpft der Nachwuchs. Wenn ein Flaum Zeit hat, kommt er zur Veranda und wärmt das Ei. Jeder abgeschlossene Besuch verkürzt die Brut um 15 Sekunden. Die Restzeit erscheint in Minuten und Sekunden. Im Nest siehst du, wer zuletzt geholfen hat. Wenn du liest, pausierst oder eine andere Familie spielst, ruht die Brut. Solange das Nest belegt ist, bleiben deine Punkte erhalten.
 
 In einer selbst gegründeten Familie kannst du über das Nest auch einen erwachsenen Gast einladen. Mit einer Beere lässt sich danach eine Samenkapsel beider Erwachsener anlegen. Das Junge erbt Fell und Ohren. Ein Punkte-Ei braucht keine Eltern. Die Familie kann bis zu sechs Bewohner haben. In einer übernommenen Familie sind die Plätze für Miri und Juna reserviert.
 
@@ -31,9 +45,11 @@ Beim Anbauen, Kochen und Putzen bekommt der arbeitende Flaum mehr Hunger und ver
 
 ### Vom Hochbeet zur ersten Suppe
 
+Du wählst die erste Aussaat für jedes Beet selbst. Die Flaums können trockene Beete gießen und reife Pflanzen ernten, auch wenn du gerade an einem anderen Ort bist. Nach der Ernte hast du mindestens 60 Spielsekunden Zeit, eine andere Sorte zu wählen. Anschließend können geübte Flaums die letzte Sorte wieder aussäen, sofern Saatgut übrig ist.
+
 1. Öffne auf der Veranda **Alltag → Beete** und baue mit den beiden Holzstücken ein Hochbeet. Wähle die Möhren aus und tippe auf **Säen**. Die anwesenden Moosflaums können dabei zuschauen. Ein Symbol mit der Gießkanne zeigt trockene Erde an.
-2. Tippe auf **Gießen** oder lass es regnen. Während das Beet wächst, kannst du über **Orte → Lichtung** beim Eichhörnchen Holz und Samen **Sammeln**. Nach 20 Spielsekunden liegt dort neuer Nachschub bereit.
-3. Der **Pfeil links** bringt dich zurück. Baue auf **Beet 2** Kräuter an. Jede Pflanze braucht zwölf bewässerte Spielsekunden. Ernte beide Beete. Jede Ernte liefert zwei Zutaten und neues Saatgut.
+2. Tippe auf **Gießen** oder lass es regnen. Während das Beet wächst, kannst du über **Orte → Lichtung** beim Eichhörnchen Holz und Samen **Sammeln**. Nach 45 Spielsekunden liegt dort neuer Nachschub bereit.
+3. Der **Pfeil links** bringt dich zurück. Baue auf **Beet 2** Kräuter an. Jede Pflanze braucht 60 bewässerte Spielsekunden. Ernte beide Beete. Jede Ernte liefert zwei Zutaten und neues Saatgut.
 4. Besuche die **Baumstube**. Ist sie leer, kannst du über **Alltag → Zum Lernen rufen** einen freien Bewohner einladen. Wähle unter **Küche** die Suppe und tippe auf **Kochen**. Du kannst auch Obststücke aus einer Beere oder Mus aus zwei Beeren zubereiten. Beim Kochen erscheinen die einzelnen Schritte. Jede gelungene Zubereitung ergibt zwei Portionen. Hungrige Bewohner essen gleich mit, übrige Portionen gibt es später am Korb. Ohne Vorräte bleiben einfache Beeren verfügbar.
 5. Die Prozentzahl bei **Alltag** zeigt die Sauberkeit am aktuellen Ort. Erde, schmutzige Schalen und Essensreste mindern die Spielfreude. Tippe auf die Putzblase oder auf **Alltag → Putzen**. Fegen, Abwaschen und Wegräumen helfen jeweils gegen eine andere Art Schmutz.
 
@@ -45,7 +61,7 @@ Unter **Alltag → Wissen** oder **Album → Fertigkeiten** findest du Übungsgr
 
 1. Tippe auf **Orte** oben rechts in der Spielleiste. Öffne **Familie** und wähle **Miri einladen**. Miri ist Pips Mutter und zieht im Garten ein, sofern dort Platz ist.
 2. Ernte im Garten eine Beere. Öffne wieder **Familie** und wähle **Kapsel pflanzen**. Die Kapsel steht am Fenster der Baumstube.
-3. Lass die Szene 30 Spielsekunden laufen. Jede abgeschlossene Pflegeaktion bei Lio oder Miri verkürzt die verbleibende Zeit um sechs Sekunden. Bei offenen Karten ruht die Zeit.
+3. Die Samenkapsel braucht bis zu 15 aktive Spielminuten. Jede abgeschlossene Pflegeaktion bei Lio oder Miri verkürzt die verbleibende Zeit um sechs Sekunden. Bei offenen Karten ruht die Zeit.
 4. Tippe die reife Kapsel an oder öffne **Familie** und wähle **Juna schlüpfen lassen**. Hat die Stube keinen Platz, zieht Juna am nächsten freien Ort ein. Eine Blüte am Ohr hilft dir, sie zu erkennen.
 5. Tippe die Familienmitglieder im Stammbaum an. Bei den Eltern siehst du die verfügbaren Varianten, bei den Kindern die sichtbaren Farben und die Beiträge beider Eltern. Über **Besuchen** öffnest du den jeweiligen Steckbrief.
 
@@ -56,20 +72,20 @@ Gemeinsames Kuscheln erhöht die Nähe und stärkt die Beziehung der beiden anwe
 ### Das erste Regenlied
 
 1. Schalte bei Bedarf rechts oben den Ton ein. Alle Schritte sind auch stumm sichtbar.
-2. Tippe auf **Vormachen**, wähle **Lio** und **Regenlied**. Spiele auf den beiden Schalen fünf Töne, etwa **Tief · Hoch · Tief · Tief · Hoch**. Die Pausen zwischen den Tönen gehören zum Rhythmus.
+2. Tippe auf **Vormachen**, wähle **Lio** und **Regenlied**. Tippe acht Töne in beliebiger Reihenfolge, etwa **C · E · G · H · C′ · A · F · D**. Die acht Schalen bilden eine C-Dur-Tonleiter über eine Oktave. Die Pausen zwischen den Tönen gehören zum Rhythmus.
 3. Schau Lio zu. Nach einem fehlerfreien Versuch hast du neun Sekunden Zeit für **Lio loben**. Das geht einmal pro Aufführung und erhöht die Chance, dass Lio beim nächsten Regen von sich aus spielt.
 4. Achte auf Pip. Schaut Pip die ganze Zeit zu und kennt das Ritual noch nicht, probiert Pip es anschließend selbst aus. Im Steckbrief unter **Album** siehst du die Folge, von wem sie stammt, wie oft Pip geübt hat, wie oft Pip von selbst begonnen hat und wie viel Lob es dafür gab.
-5. Tippe auf **Sonne** und später auf **Regen**, um das Wetter zu wechseln. Die beiden entscheiden selbst, ob sie spielen. Ein hungriges oder müdes Moosflaum kann zuerst essen oder schlafen. Auch ohne Eingriff wechselt das Wetter.
+5. Tippe auf **Aufklaren** und später auf **Regen rufen**, um das Wetter zu wechseln. Die beiden entscheiden selbst, ob sie spielen. Ein hungriges oder müdes Moosflaum kann zuerst essen oder schlafen. Auch ohne Eingriff wechselt das Wetter.
 
-Beim **Sonnentanz** kombinierst du Hüpfen und Winken. Jedes Moosflaum erinnert sich an ein Regenlied und einen Sonnentanz. Eine neue Vorführung mit anderer Folge ersetzt das bisherige Ritual und dessen Zähler nur beim ausgewählten Moosflaum. Wer bereits eine eigene Version kennt, behält sie beim Zuschauen.
+Beim **Sonnentanz** tippst du acht Schritte im eigenen Rhythmus. Zur Auswahl stehen **Hüpf, Wink, Links, Rechts, Tief, Dreh, Nick und Hoch**. Du kannst dieselbe Bewegung mehrmals verwenden. Jedes Moosflaum erinnert sich an ein Regenlied und einen Sonnentanz. Eine neue Vorführung mit anderer Folge ersetzt das bisherige Ritual und dessen Zähler nur beim ausgewählten Moosflaum. Wer bereits eine eigene Version kennt, behält sie beim Zuschauen.
 
-Über die Taste **Normal** wechselst du zwischen **Sanft**, **Normal** und **Knifflig**. Bei einer neuen Folge liegt die Wahrscheinlichkeit für einen Patzer ausgeruht bei 12, 42 oder 72 Prozent. Je mehr Übung und Lob, desto sicherer wird das Moosflaum. Müdigkeit erschwert den Versuch. Ein roter Punkt markiert den verwechselten Ton oder Tanzschritt. **4/5 · Üben** wiederholt die gespeicherte Vorlage. Nur ein vollständiger, richtiger Durchlauf kann von einem anderen Moosflaum am selben Ort gelernt werden. Ältere Dreierfolgen bleiben spielbar.
+Über die Taste **Normal** wechselst du zwischen **Sanft**, **Normal** und **Knifflig**. Bei einer neuen Folge liegt die Wahrscheinlichkeit für einen Patzer ausgeruht bei 12, 42 oder 72 Prozent. Je mehr Übung und Lob, desto sicherer wird das Moosflaum. Müdigkeit erschwert den Versuch. Ein roter Punkt markiert den verwechselten Ton oder Tanzschritt. **7/8 · Üben** wiederholt die gespeicherte Vorlage. Nur ein vollständiger, richtiger Durchlauf kann von einem anderen Moosflaum am selben Ort gelernt werden. Ältere Dreier- und Fünferfolgen behalten ihre ursprünglichen Klänge und Bewegungen.
 
 ### Zuhause und Sport
 
 Die Taste **Orte** zeigt Veranda, Baumstube, Garten und Lichtung. Jeder Ort hat Platz für zwei Moosflaums. Die Bewohner entscheiden selbst, wann sie wechseln. Ein Porträt bringt dich zum jeweiligen Moosflaum. Alle leben auch außerhalb der sichtbaren Szene weiter. Die Kamera bleibt auch am leeren Ort. Die Moosflaums wechseln die Seiten und gehen vor und hinter den Möbeln aneinander vorbei.
 
-Im Garten kannst du **Ernten** und danach **Gießen**. Regen bewässert automatisch. Für zwei geerntete Beeren kannst du in der Ortsübersicht das Beet ausbauen. Dadurch verkürzt sich die Wachstumszeit von 14 auf 7 Spielsekunden.
+Im Garten kannst du **Ernten** und danach **Gießen**. Regen bewässert automatisch. Für zwei geerntete Beeren kannst du in der Ortsübersicht das Beet ausbauen. Dadurch verkürzt sich die Wachstumszeit von 45 auf 22,5 Spielsekunden.
 
 Mit **Sport** im Steckbrief startet eine Runde mit fünf Sprüngen. Das Training kostet Energie und macht hungrig. Hohe Fitness spart Energie beim Laufen. Im Garten steigt die Fitness schneller. Die Moosflaums trainieren bei niedriger Fitness auch selbst. Wer zu müde oder hungrig ist, braucht erst eine Pause.
 
@@ -111,7 +127,7 @@ Beide Wesen haben einen eigenen Rhythmus. Bewegung kostet Energie. Hunger führt
 
 Die Figuren verwenden je neun handlungsabhängige Einzelbilder. `moosflaum.gd` steuert Entscheidungen, Schritte, Blickrichtung und Körperposen. `veranda.gd` platziert die Figuren und Gegenstände, wechselt das Bühnenbild je nach Fensterformat und zeichnet Regen, Tropfen, Lichtpunkte und Blätter. `sounds.gd` erzeugt die kurzen Töne lokal.
 
-`controls.gd` zeichnet die Steckbriefe, Wunschblasen und Schaltflächen und verarbeitet Berührungen. `rituals.gd` koordiniert das Vormachen, Zuschauen, Üben und Loben. Die Eingabe speichert vier Pausen zwischen 0,35 und 1,3 Sekunden in Schritten von 0,05 Sekunden. Neugier beeinflusst die Wiederholung, Spieltrieb die Falterjagd und Anhänglichkeit den Wunsch nach Nähe. Das Lernen folgt lokalen Regeln. Mit `family.gd` verwaltet das Spiel die Kapsel, Erbanlagen und Beziehungen. Der Shader `fur.gdshader` färbt die Blattohren passend zum jeweiligen Moosflaum.
+`controls.gd` zeichnet die Steckbriefe, Wunschblasen und Schaltflächen und verarbeitet Berührungen. `rituals.gd` koordiniert das Vormachen, Zuschauen, Üben und Loben. Die Eingabe speichert sieben Pausen zwischen 0,35 und 1,3 Sekunden in Schritten von 0,05 Sekunden. Neugier beeinflusst die Wiederholung, Spieltrieb die Falterjagd und Anhänglichkeit den Wunsch nach Nähe. Das Lernen folgt lokalen Regeln. Mit `family.gd` verwaltet das Spiel die Kapsel, Erbanlagen und Beziehungen. Der Shader `fur.gdshader` färbt die Blattohren passend zum jeweiligen Moosflaum.
 
 ## Simulation testen und Webversion bauen
 
@@ -126,13 +142,13 @@ python3 offline.py
 python3 -m http.server 8765 --directory build --bind 127.0.0.1
 ```
 
-Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Die Alltagstests prüfen Ortswahl in beiden Formaten, Tiefenstaffelung, Gießen bei Regen, Erntemengen, lokales Lernen, aufgeschobene Aufgaben, eigenständiges Putzen und den Neustart. Die Tests für 0.8.0 simulieren außerdem das Gründen, Laden und sichere Wechseln von Familien, Wischgesten, kontextbezogene Hilfe, die Brut über einen Neustart hinweg, Vererbung in selbst gegründeten Familien, unterschiedliche Hygienevorlieben und die Auswirkungen der Arbeit. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
+Der Test simuliert drei Minuten mit festem Zufallsstartwert. Er prüft für beide Figuren alle acht Verhaltensweisen, die Bühnenpositionen, das Auslösen von Schlägen und die Pause. Ein zweiter Durchlauf prüft die Steckbriefe, alle fünf Aktionen, den Speicherstand und die Gegenstände. Die Lerntests prüfen außerdem die Übernahme eines alten Spielstands, das vollständige und unterbrochene Zuschauen, Lob, gemeinsames Kuscheln, Einrichtung und die selbstständige Wiederholung bei Regen. Weitere Tests simulieren 4.096 Vererbungen, prüfen den Neustart vor und nach dem Schlüpfen und beobachten vier Bewohner über drei Minuten. Die Alltagstests prüfen Ortswahl in beiden Formaten, Tiefenstaffelung, Gießen bei Regen, Erntemengen, lokales Lernen, aufgeschobene Aufgaben, eigenständiges Putzen und den Neustart. Die Tests für 0.8.0 simulieren außerdem das Gründen, Laden und sichere Wechseln von Familien, Wischgesten, kontextbezogene Hilfe, die Brut über einen Neustart hinweg, Vererbung in selbst gegründeten Familien, unterschiedliche Hygienevorlieben und die Auswirkungen der Arbeit. Die Tests für 0.8.0-r2 prüfen zusätzlich acht Tasten in beiden Ausrichtungen, das Übernehmen alter Folgen und Beete, den gleichzeitigen Bau, die Nestpflege und den Wechsel vom Zuschauen zum selbstständigen Ernten. Die Tests für 0.8.0-r3 simulieren einen ganzen Tag und prüfen zusätzlich das Licht bei Sonnenaufgang, am Mittag, am Abend und um Mitternacht, das Speichern einer Regennacht und den Fortschritt älterer Eier. Der normale Webexport beginnt mit `build/index.html`. Das Skript `offline.py` erzeugt zusätzlich die eigenständige HTML-Datei und bindet die Lizenzhinweise der Engine ein.
 
 [Godot-Lizenz](Godot-LICENSE.txt) · [Drittanbieterhinweise](Godot-COPYRIGHT.txt)
 
 ## APK für Android erstellen
 
-Das Android-Profil erzeugt die Testversion 0.8.0 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
+Das Android-Profil erzeugt die Testversion 0.8.0-r3 mit der Paketkennung `com.jeeickme1.motocu` für ARM-Geräte. In Godot die Exportvorlagen für 4.7.2 installieren und in den Editoreinstellungen den Java- und Android-SDK-Pfad hinterlegen. Der Export verwendet die vorgefertigte Android-Vorlage ohne Gradle.
 
 Für die Signatur einen eigenen Keystore außerhalb des Projekts verwenden. Die Umgebungsvariablen `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` und `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` sicher bereitstellen. Updates über eine vorhandene Installation brauchen denselben Signaturschlüssel.
 
@@ -141,7 +157,7 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --import
 godot --headless --export-release Android
-apksigner verify --verbose build/Motocu-0.8.0.apk
+apksigner verify --verbose build/Motocu-0.8.0-r3.apk
 ```
 
 Die signierte Test-APK liegt im Ordner `build/` im Stammverzeichnis des Repositorys. Lokale Exporte in `Veranda/build/` und Signaturschlüssel bleiben außerhalb der Versionsverwaltung.

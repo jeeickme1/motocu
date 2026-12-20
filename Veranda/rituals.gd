@@ -1,13 +1,20 @@
 extends Node
 
-const STEPS := 5
+const STEPS := 8
 var slip := -1
 var difficulty := 1
 const MODES := ["Sanft", "Normal", "Knifflig"]
-# Old three-step memories retain their length. Keep the tempo as well as the gestures.
+# Old three- and five-note songs keep their original pitches and rhythm.
 enum Kind { RAIN, SUN }
 const TITLES := ["Regenlied", "Sonnentanz"]
-const SIGNS := [["Tief", "Hoch"], ["Hüpf", "Wink"]]
+const SIGNS := [["C", "D", "E", "F", "G", "A", "H", "C′"], ["Hüpf", "Wink", "Links", "Rechts", "Tief", "Dreh", "Nick", "Hoch"]]
+const LEGACY := [["Tief","Hoch"],["Hüpf","Wink"]]
+const POSES := [4,2,3,5,6,0,1,4]
+
+static func signs(lesson: int, length: int) -> Array:
+	if length < STEPS: return LEGACY[lesson]
+	return SIGNS[lesson]
+
 var scene
 var performer
 var witness
@@ -16,6 +23,7 @@ var next_beat := 0.0
 var beat := 0
 var solo := false
 var encore_at := 0.0
+var next_example := 45.0
 var weather_event := -1
 var last_note := -1
 var note_age := 10.0
@@ -30,7 +38,13 @@ func ready_to_try(actor) -> bool:
 	return can_watch(actor) and actor.hunger < 0.93 and actor.energy > 0.16
 
 func teach(actor, lesson: int, notes: Array, delays: Array) -> bool:
-	if performer != null or not can_watch(actor) or notes.size() != STEPS or delays.size() != STEPS-1:
+	if performer != null or not can_watch(actor) or lesson not in [Kind.RAIN,Kind.SUN]:
+		return false
+	if notes.size() != STEPS or delays.size() != notes.size()-1:
+		return false
+	for pitch in notes:
+		if pitch < 0 or pitch >= SIGNS[lesson].size(): return false
+	if actor not in scene.residents:
 		return false
 	var old: Dictionary = actor.skills.get(lesson,{})
 	if old.get("notes",[]) != notes:
@@ -117,6 +131,8 @@ func finish() -> void:
 	if witness != null:
 		# A missed beat never silently becomes another creature's ritual.
 		if slip < 0:
+			if witness.child and not actor.child:
+				scene.diary.observe(witness,actor,TITLES[kind])
 			witness.learn(kind,actor.display_name,0.65)
 			witness.skills[kind] = memory(skill.notes,skill.delays,actor.display_name)
 			if actor.room == scene.room:
@@ -169,12 +185,14 @@ func tick(dt: float) -> void:
 		var skill: Dictionary = performer.skills[kind]
 		last_note = skill.notes[beat]
 		if beat == slip:
-			last_note = 1-last_note
+			var count := signs(kind,skill.notes.size()).size()
+			last_note = (last_note+1)%count
 		note_age = 0
 		if kind == Kind.RAIN:
-			scene.strike(performer,last_note)
+			scene.strike(performer,last_note,skill.notes.size() == STEPS)
 		elif performer.room == scene.room:
-			scene.sounds.play_note(last_note)
+			if skill.notes.size() == STEPS: scene.sounds.play_pitch(last_note)
+			else: scene.sounds.play_note(last_note)
 		next_beat = skill.delays[beat] if beat < skill.delays.size() else 0.8
 		beat += 1
 		return
@@ -188,6 +206,16 @@ func tick(dt: float) -> void:
 			if actor.skills[lesson].count == 0:
 				begin(actor,lesson,false)
 				return
+	if scene.time >= next_example and weather_event < 0:
+		next_example = scene.time+60
+		for pupil in scene.residents:
+			if not pupil.child or not ready_to_try(pupil) or pupil.praise_time > 0: continue
+			var mentor = pupil.partner
+			if mentor == null or mentor.child or not ready_to_try(mentor) or mentor.praise_time > 0: continue
+			for lesson in mentor.skills:
+				if not pupil.skills.has(lesson) and mentor.skills[lesson].count > 0:
+					begin(mentor,lesson,true)
+					return
 	if weather_event < 0:
 		return
 	var preferred = scene.pip if weather_event == Kind.SUN and scene.pip != null else scene.lio

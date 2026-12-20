@@ -3,7 +3,7 @@ extends RefCounted
 const ART := preload("res://art/family.png")
 const NAMES := ["Lio","Miri","Pip","Juna"]
 const PARENTS := [["Ak","Gg"],["Ak","gg"]]
-const GROW_TIME := 30.0
+const GROW_TIME := 900.0
 const ALLELES := {"A":"Apricot","k":"Kastanie","G":"Grün","g":"Gold"}
 var invited := false
 var born := false
@@ -71,6 +71,7 @@ func restore(data: ConfigFile, previous_hugs: int) -> void:
 	if invited and data.has_section_key("family","seed"):
 		genes.Juna = data.get_value("family","seed",[])
 		progress = data.get_value("family","progress",0.0)
+		progress *= GROW_TIME/data.get_value("family","duration",30.0)
 		born = data.get_value("family","born",false)
 
 func save(data: ConfigFile) -> void:
@@ -79,6 +80,7 @@ func save(data: ConfigFile) -> void:
 	if genes.has("Juna"):
 		data.set_value("family","seed",genes.Juna)
 		data.set_value("family","progress",progress)
+		data.set_value("family","duration",GROW_TIME)
 		data.set_value("family","born",born)
 
 static func face(pair: Array) -> int:

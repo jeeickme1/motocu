@@ -16,9 +16,13 @@ const HARVEST := 3
 const COOK := 4
 const CLEAN_UP := 5
 const GATHER := 6
+const WARM := 7
+const BED_COUNT := 4
+const COST := 2
+const GROWTH_TIME := 60.0
 
 var scene
-var beds := [{"built":false,"crop":-1,"water":0.0,"growth":0.0},{"built":false,"crop":-1,"water":0.0,"growth":0.0}]
+var beds := []
 var dirt := [0,0,0,0]
 var seeds := [1,1,1]
 var wood := 2
@@ -28,6 +32,7 @@ var pantry := [0,0,0]
 var forage := 0.0
 var jobs := {}
 var next_try := 12.0
+var last_gardener := ""
 
 static func cell(index: int) -> Rect2:
 	return Rect2(313.5*(index%4)+3,313.5*(index/4)+3,307,307)
@@ -36,6 +41,10 @@ func _ready() -> void:
 	scene = get_parent()
 	for key in ["beds","dirt","seeds","wood","carrots","herbs","pantry","forage"]:
 		set(key,scene.saved_game.get_value("household",key,get(key)))
+
+	# Keep both beds from 0.8.0 and add independent construction sites.
+	while beds.size() < BED_COUNT:
+		beds.append({"built":false,"crop":-1,"water":0.0,"growth":0.0})
 
 func save(data: ConfigFile) -> void:
 	for key in ["beds","dirt","seeds","wood","carrots","herbs","pantry","forage"]:
@@ -62,16 +71,20 @@ func enough(recipe: int) -> bool:
 	return carrots > 0 and herbs > 0 if recipe == 2 else scene.berries > recipe
 
 func problem(place: int, action: int, slot: int, crop: int) -> String:
-	if jobs.has(place): return "Hier wird gerade gearbeitet"
+	if jobs.has(place) and action != BUILD: return "Hier wird gerade gearbeitet"
 	match action:
 		BUILD,SOW,WATER,HARVEST:
+			if slot < 0 or slot >= beds.size(): return "Kein freier Platz"
+			if action == BUILD and beds[slot].built: return "Dieses Beet steht schon"
 			if place != 0 or bed_action(slot) != action: return "Das Beet wächst noch"
-			if action == BUILD and wood < 2: return "Holz findest du auf der Lichtung"
+			if action == BUILD and wood < COST: return "Holz findest du auf der Lichtung"
 			if action == SOW and seeds[crop] == 0: return "Auf der Lichtung gibt es Samen"
 		COOK:
 			if place != 1 or not enough(slot): return "Es fehlt noch " + INGREDIENTS[slot]
 		CLEAN_UP:
 			if not dirt[place] & (1 << slot): return "Schon sauber"
+		WARM:
+			if place != 0 or scene.diary.egg.is_empty(): return "Das Nest ist leer"
 		GATHER:
 			if place != 3 or forage > 0: return "Das Eichhörnchen sucht noch"
 		_: return "Warte, bis die Pflanze reif ist"
@@ -119,19 +132,31 @@ func start(place: int, action: int, slot: int, crop := 0, worker = null) -> Stri
 	var reason := problem(place,action,slot,crop)
 	if reason != "": return reason
 	if action == BUILD:
+		var first: bool = not scene.diary.rewards.has("build")
 		scene.diary.milestone("build","Erstes Hochbeet gebaut")
-		wood -= 2
+		wood -= COST
 		beds[slot].built = true
-		scene.save_game()
+		if scene.save_game() != OK:
+			beds[slot].built = false
+			wood += COST
+			if first:
+				scene.diary.points -= 1
+				scene.diary.rewards.erase("build")
+				scene.diary.events.pop_front()
+			return "Bau konnte nicht gespeichert werden"
+		scene.refresh_rooms()
 		return "Hochbeet gebaut · Wähle die Saat"
 	if action == GATHER:
 		wood += 2
 		for i in 3: seeds[i] += 1
-		forage = 20
+		forage = 45
 		scene.save_game()
 		return "Gefunden!  2 Holz und 3 Samen"
 	var watchers := []
 	for actor in scene.occupants(place):
+		# Routine care leaves experienced bystanders free for other activities.
+		if action == WARM: break
+		if worker != null and action in [SOW,WATER,HARVEST] and actor.practice(3) >= 1: continue
 		if actor != worker and free_to_help(actor) and actor.energy > 0.16 and actor.hunger < 0.93:
 			watchers.append(actor)
 			var point: Vector2 = scene.station(place,action,slot)
@@ -155,6 +180,7 @@ func start(place: int, action: int, slot: int, crop := 0, worker = null) -> Stri
 func progress(place: int) -> String:
 	var job: Dictionary = jobs[place]
 	if job.worker != null and job.worker.moving: return "Unterwegs"
+	if job.action == WARM: return job.worker.display_name+" wärmt das Nest"
 	if job.action == COOK:
 		var steps: Array = STEPS[job.slot]
 		var step := mini(floori(job.elapsed/1.35),steps.size()-1)
@@ -170,6 +196,11 @@ func finish(place: int) -> void:
 	var j: Dictionary = jobs[place]
 	jobs.erase(place)
 	var actor = j.worker
+	if j.action == WARM:
+		release(actor)
+		for watcher in j.watchers: release(watcher)
+		scene.diary.warm(scene,actor)
+		return
 	var i: int = j.slot
 	var index := skill(j.action,i)
 	var source: String = "Dir" if actor == null else actor.display_name
@@ -194,7 +225,7 @@ func finish(place: int) -> void:
 				mess(place,0)
 				result = CROPS[j.crop]+" gesät"
 			WATER:
-				beds[i].water = 14.0
+				beds[i].water = GROWTH_TIME+2.0
 				result = "Erde bewässert"
 			HARVEST:
 				var crop: int = beds[i].crop
@@ -204,6 +235,8 @@ func finish(place: int) -> void:
 					1: carrots += 2
 					2: herbs += 2
 				scene.diary.milestone("crop/"+str(crop),CROPS[crop]+" geerntet")
+				beds[i].last_crop = crop
+				beds[i].rest = 60.0
 				beds[i].merge({"crop":-1,"water":0.0,"growth":0.0},true)
 				mess(place,0)
 				result = "Ernte · 2 "+CROPS[crop]+" und Saatgut"
@@ -229,12 +262,15 @@ func finish(place: int) -> void:
 						if actor != null and actor != local:
 							scene.diary.note(actor.display_name+" teilt mit "+local.display_name+" · "+RECIPES[i])
 		if actor != null:
+			if index == 3: last_gardener = source
 			actor.learn(index,source,1.0)
 			if j.action == COOK: actor.practice_log[index].erase("retry")
 			result = actor.display_name+" · "+result
 	for watcher in j.watchers:
 		if success and watcher.room == place:
-			watcher.learn(index,source,0.65)
+			var guided: bool = actor != null and not actor.child and watcher.child
+			watcher.learn(index,source,1.0 if guided else 0.65)
+			if guided: scene.diary.observe(watcher,actor,SKILLS[index])
 		release(watcher)
 	if place == scene.room: scene.controls.show_message(result,7,3)
 	scene.save_game()
@@ -260,10 +296,6 @@ func try_help(actor) -> void:
 	if place == 1 and actor.hunger > 0.45:
 		for i in [2,1,0]:
 			if enough(i): actions.append([COOK,i])
-	if place == 0:
-		for i in 2:
-			if bed_action(i) in [WATER,HARVEST,SOW]:
-				actions.append([bed_action(i),i])
 	for i in 3:
 		if dirt[place] & (1 << i): actions.append([CLEAN_UP,i])
 	for task in actions:
@@ -274,14 +306,69 @@ func try_help(actor) -> void:
 			start(place,task[0],task[1],crop,actor)
 			return
 
+func willing(actor) -> bool:
+	return free_to_help(actor) and actor.energy >= 0.32 and actor.hunger < 0.8 and actor.refusal <= 0 and actor.pending.is_empty()
+
+# A visitor only travels for a real task and leaves the camera where it is.
+func visit_veranda(actor) -> void:
+	if actor.room != 0:
+		actor.next_trip = scene.time+60
+		scene.arrive(actor,0)
+
+func look_after_home() -> void:
+	if jobs.has(0): return
+	var helpers := []
+	for actor in scene.residents:
+		if willing(actor) and (actor.room == 0 or scene.can_enter(actor,0)):
+			helpers.append(actor)
+	if helpers.is_empty(): return
+	var egg: Dictionary = scene.diary.egg
+	if not egg.is_empty() and egg.age >= egg.get("next_care",2.0) and egg.age < scene.Diary.DURATION-scene.Diary.WARM_BONUS-6:
+		var guardian = helpers[0]
+		for actor in helpers:
+			if not actor.child and (guardian.child or actor.room == 0):
+				guardian = actor
+		visit_veranda(guardian)
+		start(0,WARM,0,0,guardian)
+		return
+	# Water and harvest first. A new empty bed waits for the player's first crop.
+	for task in [WATER,HARVEST,SOW]:
+		for i in beds.size():
+			if bed_action(i) != task: continue
+			var crop: int = beds[i].get("last_crop",-1)
+			if task == SOW and (crop < 0 or seeds[crop] == 0 or beds[i].get("rest",0) > 0): continue
+			var gardener = null
+			var best := -1.0
+			for actor in helpers:
+				var level: float = actor.practice(3)
+				if task == SOW and level < 1: continue
+				if actor.child and level < 0.5: continue
+				var score := minf(1,level)*2 + (1.0 if actor.room == 0 else 0.0)
+				if actor.display_name == last_gardener: score -= 2
+				if gardener == null or score > best:
+					best = score
+					gardener = actor
+			if gardener == null: continue
+			visit_veranda(gardener)
+			if not gardener.child and scene.occupants(0).size() == 1:
+				for young in helpers:
+					if young.child and young.practice(3) < 1:
+						visit_veranda(young)
+						break
+			start(0,task,i,maxi(0,crop),gardener)
+			return
+
 func tick(dt: float) -> void:
 	forage = maxf(0,forage-dt)
-	for i in 2:
+	for i in beds.size():
 		var b: Dictionary = beds[i]
-		if b.crop < 0 or b.growth >= 1: continue
-		if scene.rain > 0.5: b.water = 14.0
+		if b.crop < 0:
+			if b.get("rest",0) > 0: b.rest = maxf(0,b.rest-dt)
+			continue
+		if b.growth >= 1: continue
+		if scene.rain > 0.5: b.water = GROWTH_TIME+2.0
 		if b.water > 0:
-			b.growth = minf(1,b.growth+dt/12.0)
+			b.growth = minf(1,b.growth+dt/GROWTH_TIME)
 			b.water = maxf(0,b.water-dt)
 	for place in jobs.keys():
 		var j: Dictionary = jobs[place]
@@ -289,16 +376,24 @@ func tick(dt: float) -> void:
 		for watcher in j.watchers:
 			if not watcher.moving and watcher.position.x != point.x:
 				watcher.facing = signf(point.x-watcher.position.x)
+		if j.action == WARM and scene.diary.egg.is_empty():
+			finish(place)
+			continue
 		if j.worker != null:
 			if j.worker.moving: continue
-			j.worker.exert(dt*(1.3 if j.action == CLEAN_UP else 1.0))
-			j.worker.expression = 6 if fmod(j.elapsed,0.9) < 0.55 else 2
+			if j.action == WARM:
+				j.worker.expression = 9 if fmod(j.elapsed,1.4) < 0.9 else 1
+			else:
+				j.worker.exert(dt*(1.3 if j.action == CLEAN_UP else 1.0))
+				j.worker.expression = 6 if fmod(j.elapsed,0.9) < 0.55 else 2
 			j.worker.facing = signf(point.x-j.worker.position.x)
 		j.elapsed += dt
 		var duration: float = STEPS[j.slot].size()*1.35 if j.action == COOK else 2.2
+		if j.action == WARM: duration = 3.5
 		if j.elapsed >= duration: finish(place)
 	if scene.time >= next_try:
-		next_try = scene.time+5
+		next_try = scene.time+12
+		look_after_home()
 		for actor in scene.residents: try_help(actor)
 
 func busy(actor) -> bool:

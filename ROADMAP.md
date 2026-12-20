@@ -1,6 +1,6 @@
 # Motocu · Entwicklungsroadmap
 
-**Spielbar ist Version 0.8.0.** Dieses Update bündelt die Etappen 0.7.1 bis 0.8.0. Für die ersten Spieltests gibt es drei lokale Spielstände, bis zu sechs Bewohner pro Familie und zwölf bebilderte Themen im Almanach. Ein Ei kostet fünf Fortschrittspunkte und braucht 45 Sekunden aktive Spielzeit. Die Lebensphasen und der Abschied sind für spätere Versionen geplant. Die [Spielanleitung](Veranda/README.md) beschreibt den aktuellen Stand.
+**Spielbar ist Version 0.8.0-r3.** Dieses Update bündelt die Etappen 0.7.1 bis 0.8.0. Für die ersten Spieltests gibt es drei lokale Spielstände, bis zu sechs Bewohner pro Familie und zwölf bebilderte Themen im Almanach. Ein Ei kostet fünf Fortschrittspunkte und braucht ohne Nestpflege 15 Minuten aktive Spielzeit. Die Lebensphasen und der Abschied sind für spätere Versionen geplant. Die [Spielanleitung](Veranda/README.md) beschreibt den aktuellen Stand.
 
 ## Überblick ab 0.7.1
 
@@ -73,6 +73,14 @@ Ein leerer Bedürfnisbalken verändert Gesicht, Ohrenhaltung und Verhalten. Die 
 4. Das Familienalbum hält fest, wer geschlüpft ist, wer sich gekümmert und wer wem etwas gezeigt hat. So lässt sich später nachvollziehen, wie aus Miris erster Suppe ein Familienrezept wurde. Die Vererbung von Fell und Blattohren bleibt getrennt vom Lernen durch Beobachtung.
 
 **Spieltest.** Mit einem selbst gestalteten Flaum das erste Ei verdienen. Während der Brut den Spielstand wechseln und die App neu starten. Nach der Rückkehr schlüpft genau ein Junges. Die Punkte wurden einmal abgezogen und der andere Spielstand blieb unverändert.
+
+### 0.8.0-r2 · Musik, Tanz und gemeinsame Gartenarbeit
+
+Regenlied und Sonnentanz bestehen aus acht Tönen beziehungsweise acht Schritten. Ältere Flaums geben gelungene Folgen an Junge weiter. Sie wärmen Eier und pflegen bis zu vier Hochbeete. Junge können beim Gießen zuschauen und später selbst ernten. Die Vorratsleiste führt zu den einzelnen Beständen, zur Lichtung und zu den Beeten.
+
+### 0.8.0-r3 · Tageslauf und ruhigere Spielwelt
+
+Auf einen vollständigen Tag mit Nacht entfallen 15 Minuten aktive Spielzeit. Alle vier Orte zeigen den gleichen Verlauf mit Morgenlicht, Sonne, Abendrot und Mondlicht. Die Uhr und das Wetter gehören zum Spielstand. Die Flaums schlafen nachts länger. Bedürfnisse, Ortswechsel, Wetter und Pflanzenwachstum lassen mehr Zeit zum Beobachten. Ein Nestbesuch verkürzt die 15 Minuten Brutzeit um 15 Sekunden.
 
 ## Nächste Etappen
 

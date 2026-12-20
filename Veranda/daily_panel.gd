@@ -70,7 +70,7 @@ func slot() -> int:
 	return bed if tab == 0 else choice
 
 func bed_rect(i: int) -> Rect2:
-	return rect(16+i*(126 if ui.wide else 163),199 if ui.wide else 339,122 if ui.wide else 158,38)
+	return rect(16+i*(63 if ui.wide else 81),199 if ui.wide else 339,60 if ui.wide else 78,40)
 
 func paint() -> void:
 	ui.backdrop()
@@ -106,12 +106,13 @@ func paint() -> void:
 	match tab:
 		0:
 			var b: Dictionary = house.beds[bed]
-			for i in 2:
-				tag(bed_rect(i),"Beet "+str(i+1),bed == i)
+			for i in house.beds.size():
+				var title := "Beet " if house.beds[i].built else "+ Bau "
+				tag(bed_rect(i),title+str(i+1),bed == i,12)
 			line(0,"Hochbeet "+str(bed+1),true)
 			line(23,"%d Holz   ·   %d Samen für %s" % [house.wood,house.seeds[choice],H.CROPS[choice]])
 			var state := "Bauen kostet 2 Holz." if house.wood >= 2 else "Holz findest du auf der Lichtung."
-			main = "Bauen"
+			main = "Bauen · 2 Holz" if house.wood >= H.COST else "Holz holen"
 			can_ask = can_ask and action() > 0
 			if b.built:
 				state = "Wähle oben eine Sorte."
@@ -120,7 +121,8 @@ func paint() -> void:
 					state = "%s  ·  %d %%  ·  %s" % [H.CROPS[b.crop],floori(b.growth*100),"trocken" if action() == H.WATER else "feucht"]
 					main = "Ernten" if action() == H.HARVEST else ("Gießen" if action() == H.WATER else "Wachsen lassen")
 			line(46,state)
-			extra = "Zeige den Anbau am Baumhaus."
+			extra = "Freien Platz mit + Bau wählen." if not b.built else "Weitere Beete über + Bau."
+			if house.beds.all(func(plot): return plot.built): extra = "Alle vier Beete stehen."
 		1:
 			line(0,H.RECIPES[choice],true)
 			line(22,H.INGREDIENTS[choice]+"   ·   %d Portionen" % house.pantry[choice])
@@ -152,7 +154,7 @@ func paint() -> void:
 		extra = "Besuche die "+scene.PLACES[tab]+"."
 	elif actor != null and tab < 3:
 		ask = actor.display_name+" fragen"
-	if tab < 3 and house.jobs.has(scene.room) and (tab == scene.room or tab == 2):
+	if tab < 3 and action() != H.BUILD and house.jobs.has(scene.room) and (tab == scene.room or tab == 2):
 		extra = house.progress(scene.room)+" · Menü schließen"
 	line(92 if ui.wide else 103,hint if hint else extra)
 	tag(submit(false),main,true)
@@ -195,7 +197,7 @@ func click(p: Vector2) -> void:
 			choice = i
 			return
 	if tab == 0:
-		for i in 2:
+		for i in house.beds.size():
 			if bed_rect(i).has_point(p):
 				bed = i
 				return
@@ -217,6 +219,11 @@ func click(p: Vector2) -> void:
 			open(ui,tab)
 		return
 	if ask and (actor == null or action() <= 0): return
+	if action() == H.BUILD and house.wood < H.COST:
+		scene.visit(3)
+		ui.open_profile(null)
+		ui.show_message("Sammle Holz und tippe dann auf Zurück",7,4)
+		return
 	var error: String = house.problem(scene.room,action(),slot(),choice)
 	if error:
 		hint = error

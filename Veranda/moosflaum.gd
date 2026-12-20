@@ -35,6 +35,9 @@ var answer := -1.0
 var destination := Vector2.ZERO
 var moving := false
 var lift := 0.0
+var dance_shift := 0.0
+var dance_turn := 0.0
+var dance_scale := Vector2.ONE
 var height := 1.0
 var frame := 0
 var invited := false
@@ -110,7 +113,7 @@ var pending := []
 var train_later := false
 var refusal := 0.0
 var waypoint := Vector2.ZERO
-var next_cross := 13.0
+var next_cross := 29.0
 var layers: Array[Sprite2D] = []
 
 func favorite_dish() -> int:
@@ -150,8 +153,10 @@ func dress() -> void:
 		sprite.region_rect = Household.cell(outfit[i])
 		var y := 0.90 if i == 0 else 0.30
 		if frame in [6,7]: y -= 0.085
-		sprite.position = Vector2(facing*(0.01 if i == 0 else 0.09),-y)*height-Vector2(0,lift)
-		sprite.scale = Vector2(facing,1)*height*(0.55 if i == 0 else 0.32)/307
+		var offset := Vector2(facing*(0.01 if i == 0 else 0.09),-y)
+		sprite.position = (offset*dance_scale).rotated(dance_turn)*height+Vector2(dance_shift,-lift)
+		sprite.rotation = dance_turn
+		sprite.scale = Vector2(facing,1)*dance_scale*height*(0.55 if i == 0 else 0.32)/307
 
 
 func configure_member(who: String, pair: Array, custom := false) -> void:
@@ -325,7 +330,7 @@ func setup(is_child: bool, other) -> void:
 	hygiene = 0.3 if child else 0.74
 	chestnut = child
 	stature = 238 if child else 328
-	next_trip = 35.0 if child else 54.0
+	next_trip = 74.0 if child else 99.0
 	curiosity = 0.65 if child else 0.93
 	playfulness = 0.94 if child else 0.45
 	sociability = 0.86 if child else 0.54
@@ -365,8 +370,8 @@ func start(action: Mood, target: Vector2, duration: float) -> void:
 func choose(scene) -> void:
 	var home: Vector2 = scene.home(self)
 	# Life runs on local needs. Invitations wait while eating or napping.
-	if energy < 0.16:
-		start(Mood.SLEEP, home, randf_range(7.5, 12.0))
+	if energy < 0.16 or (scene.daylight.night > 0.7 and energy < 0.48 and hunger < 0.8):
+		start(Mood.SLEEP, home, randf_range(17,26) if scene.daylight.night > 0.7 else randf_range(9,14))
 	elif hunger > 0.93 and (partner == null or partner.mood != Mood.SNACK):
 		start(Mood.SNACK, scene.picnic(self), randf_range(4.0, 6.0))
 	elif train_later and energy < 0.32:
@@ -390,6 +395,8 @@ func choose(scene) -> void:
 		start(Mood.DRUM, scene.instrument(self), 3.2)
 	elif mood == Mood.WATCH and scene.time < 4.0 and skills.is_empty():
 		start(Mood.WAVE if child else Mood.DRUM, scene.instrument(self), 3.4)
+	elif mood != Mood.WATCH and randf() < (0.72 if scene.daylight.night > 0.65 else 0.42):
+		start(Mood.WATCH,position,randf_range(4,8))
 	elif mood != Mood.CHASE and randf() < playfulness*0.45 + minf(likes[Need.PLAY]*0.02,0.15):
 		start(Mood.CHASE, scene.garden(self), randf_range(2.4,4.0))
 	elif mood != Mood.DRUM and randf() < curiosity*0.54:
@@ -397,7 +404,7 @@ func choose(scene) -> void:
 	elif mood != Mood.WAVE and randf() < 0.18 + sociability*0.4:
 		start(Mood.WAVE, scene.instrument(self), 2.2)
 	elif mood == Mood.EXPLORE:
-		start(Mood.WATCH, position, randf_range(1.7,3.8))
+		start(Mood.WATCH, position, randf_range(4,7))
 	else:
 		start(Mood.EXPLORE, home.lerp(scene.instrument(self), randf_range(0.0,0.65)), 2.4)
 
@@ -410,23 +417,28 @@ func update_life(dt: float, scene) -> void:
 	angry = maxf(0,angry-dt)
 	var dirty := bothered(scene.house.cleanliness(room))
 	var annoyed := dirty and mood != Mood.SLEEP and care < 0
-	frustration = clampf(frustration+dt*(0.15*hygiene if annoyed else -0.105),0,1)
+	frustration = clampf(frustration+dt*(0.045*hygiene if annoyed else -0.105),0,1)
 	look_time = maxf(0,look_time-dt)
 	since_hit += dt
 	next_blink -= dt
 	if next_blink < -0.17:
 		next_blink = randf_range(2.2,5.1)
 	reward_time = maxf(0,reward_time-dt)
-	hunger = minf(1, hunger + dt * (0.016 if child else 0.012))
-	fitness = maxf(0,fitness - dt*0.006)
-	energy = maxf(0, energy - dt * (0.022 - 0.008*fitness if moving else 0.011))
-	joy = maxf(0, joy - dt * ((0.023 if child else 0.018)+(100-scene.house.cleanliness(room))*0.00028*hygiene))
-	affection = maxf(0, affection - dt * (0.006+0.009*sociability))
+	# Slow passive needs without stretching touch responses, lessons or animations.
+	var elapsed := dt*0.4
+	hunger = minf(1, hunger + elapsed * (0.016 if child else 0.012))
+	fitness = maxf(0,fitness - elapsed*0.006)
+	energy = maxf(0, energy - elapsed * (0.022 - 0.008*fitness if moving else 0.011))
+	joy = maxf(0, joy - elapsed * ((0.023 if child else 0.018)+(100-scene.house.cleanliness(room))*0.00028*hygiene))
+	affection = maxf(0, affection - elapsed * (0.006+0.009*sociability))
 	if answer > 0:
 		answer -= dt
 		if answer <= 0 and not moving and mood in [Mood.WATCH,Mood.EXPLORE,Mood.CHASE]:
 			start(Mood.WAVE, position, 1.65)
 	lift = 0.0
+	dance_shift = 0
+	dance_turn = 0
+	dance_scale = Vector2.ONE
 	if moving:
 		var step_time := 0.34 if child else 0.41
 		var distance := height * (0.44 if energy < 0.23 or hunger > 0.85 else 0.56)
@@ -519,11 +531,8 @@ func update_life(dt: float, scene) -> void:
 				if song.kind == 0:
 					frame = 6
 					since_hit = song.note_age
-				elif song.last_note == 0:
-					frame = 4
-					lift = sin(PI*song.note_age/0.38)*height*0.19
 				else:
-					frame = 2
+					dance(song.last_note,minf(1,song.note_age/0.35))
 			else:
 				frame = 11 if song.beat == 0 else 0
 		if remaining <= 0 and expression < 0:
@@ -532,6 +541,28 @@ func update_life(dt: float, scene) -> void:
 			else:
 				choose(scene)
 	queue_redraw()
+
+# Steps return to the same footprint even at the shortest beat interval.
+func dance(move: int, phase: float) -> void:
+	var pulse := sin(PI*phase)
+	frame = preload("res://rituals.gd").POSES[move]
+	match move:
+		0: lift = pulse*height*0.19
+		1: dance_turn = 0.13*sin(TAU*phase)*facing
+		2,3:
+			dance_shift = (-1 if move == 2 else 1)*pulse*height*0.24
+			dance_turn = dance_shift/height*0.55
+			lift = pulse*height*0.06
+		4: dance_scale = Vector2(1+0.12*pulse,1-0.29*pulse)
+		5:
+			dance_scale.x = cos(TAU*phase)
+			lift = pulse*height*0.09
+		6:
+			dance_turn = 0.29*pulse*facing
+			dance_scale.y = 1-0.11*pulse
+		7:
+			lift = pulse*height*0.32
+			dance_turn = -0.23*pulse*facing
 
 func _draw() -> void:
 	dress()
@@ -543,8 +574,9 @@ func _draw() -> void:
 			point = Vector2(0.13,-0.57)
 		elif frame == 6 or frame == 7:
 			point.y = -0.75
-		flower.position = Vector2(point.x*facing,point.y)*height - Vector2(0,lift)
-		flower.scale = Vector2.ONE*height*0.00059
+		flower.position = (Vector2(point.x*facing,point.y)*dance_scale).rotated(dance_turn)*height + Vector2(dance_shift,-lift)
+		flower.rotation = dance_turn
+		flower.scale = dance_scale*height*0.00059
 	if frame >= 12:
 		var src := Rect2((frame-12)*418+3,418*id+2,412,404)
 		var d := height*1.04
@@ -572,5 +604,5 @@ func _draw() -> void:
 		lean += -0.10 + 0.13 * exp(-since_hit * 10)
 	if frame == 2:
 		lean += sin(age*8.0) * 0.034
-	draw_set_transform(Vector2(0,-lift),lean*facing,Vector2(facing,1))
+	draw_set_transform(Vector2(dance_shift,-lift),lean*facing+dance_turn,Vector2(facing,1)*dance_scale)
 	draw_texture_rect_region(atlas,Rect2(-pivot*unit,src.size*unit),src)

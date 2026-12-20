@@ -43,6 +43,8 @@ func test() -> void:
 	test_household()
 	test_generation()
 	test_feelings()
+	test_update()
+	test_daylight()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	quit(1 if failed else 0)
 
@@ -116,7 +118,8 @@ func test_care() -> void:
 	check(restored.lio.care == Lumi.Need.FOOD, "Basket targets hungriest")
 	ui.click(restored.to_global(restored.bowl-Vector2(0,40)*restored.unit)/ui.factor)
 	check(restored.hit == 0 and restored.pip.invited, "Bowl invites Pip")
-	restored.butterfly = restored.size*Vector2(0.5,0.3)
+	restored.butterfly = restored.size*Vector2(0.5,0.41)
+	check(restored.to_global(restored.butterfly).y/ui.factor > ui.daily_button().end.y, "Butterfly below HUD")
 	ui.click(restored.to_global(restored.butterfly)/ui.factor)
 	check(restored.pip.care == Lumi.Need.PLAY, "Butterfly invites eligible creature")
 	restored.free()
@@ -143,24 +146,24 @@ func test_learning() -> void:
 	ui.click(ui.tool_rect(0).get_center())
 	advance(scene,2)
 	check(scene.time == 0, "Lesson pauses world")
-	for value in [1,0,1,1,0]:
+	for value in [0,2,4,6,7,5,3,1]:
 		ui.click(ui.panel_rect(2,value).get_center())
 	check(scene.weather == 0 and teacher.performer == lio and teacher.witness == pip, "Lesson starts")
 	teacher.slip = -1
 	check(not teacher.praise(lio) and pip.skills.is_empty(), "No premature credit")
-	advance(scene,4)
-	check(lio.skills[0].count == 1 and lio.skills[0].notes == [1,0,1,1,0], "Play demonstrated rhythm")
+	advance(scene,5)
+	check(lio.skills[0].count == 1 and lio.skills[0].notes == [0,2,4,6,7,5,3,1], "Play demonstrated rhythm")
 	check(pip.skills[0].source == "Lio" and pip.skills[0].count == 0, "Observe before trying")
 	ui.click(ui.praise_rect(lio).get_center())
 	check(not teacher.praise(lio) and lio.skills[0].praise == 1, "One praise per performance")
-	advance(scene,7)
+	advance(scene,8)
 	check(pip.skills[0].count == 1 and pip.praise_time > 0, "Pip imitates Lio")
 	# Skip ordinary activities while checking the second lesson and interrupted observation.
 	pip.start(Lumi.Mood.WATCH,pip.position,3.0)
 	lio.start(Lumi.Mood.WATCH,lio.position,3.0)
-	check(teacher.teach(pip,1,[0,1,1,1,0],[0.65,0.4,0.45,0.5]), "Teach dance")
+	check(teacher.teach(pip,1,[0,1,2,3,4,5,6,7],[0.65,0.4,0.45,0.5,0.35,0.4,0.35]), "Teach dance")
 	check(scene.offer(Lumi.Need.LOVE,lio), "Interrupt observer")
-	advance(scene,5)
+	advance(scene,6)
 	check(not lio.skills.has(1) and pip.skills[1].count == 1, "Partial observation cannot teach")
 	lio.hearts = 3
 	scene.toggle_decor(1)
@@ -175,7 +178,7 @@ func test_learning() -> void:
 	restored.save_path = save_path
 	root.add_child(restored)
 	check(restored.hugs == 1 and restored.decor == [true,true], "Remember furniture and relationship")
-	check(restored.lio.skills[0].praise == 1 and restored.pip.skills[1].delays == [0.65,0.4,0.45,0.5], "Remember rhythm, tempo and praise")
+	check(restored.lio.skills[0].praise == 1 and restored.pip.skills[1].delays == [0.65,0.4,0.45,0.5,0.35,0.4,0.35], "Remember rhythm, tempo and praise")
 	check(restored.pip.skills[0].source == "Lio", "Remember teacher")
 	restored.lio.hunger = 0.2
 	restored.lio.energy = 0.9
@@ -223,6 +226,8 @@ func test_sport() -> void:
 	scene.tend()
 	scene.tend()
 	advance(scene,15)
+	check(scene.growth < 0.4,"Garden grows gradually")
+	advance(scene,31)
 	scene.tend()
 	scene.expand_garden()
 	check(scene.expanded and scene.berries == 0, "Garden harvest and upgrade")
@@ -275,6 +280,8 @@ func test_family() -> void:
 	home.grow_family()
 	check(home.member("Juna") == null, "Cannot hatch early")
 	advance(home,26)
+	check(home.family.progress < home.family.GROW_TIME,"Capsule still growing after the original half minute")
+	home.family.nurture(home.family.GROW_TIME-30)
 	home.grow_family()
 	var juna = home.member("Juna")
 	check(juna != null and juna.visible and home.residents.size() == 4, "Juna joins")
@@ -349,6 +356,8 @@ func test_household() -> void:
 	check(house.wood == 2,"Forage cooldown")
 	house.next_try = 9999
 	advance(scene,16)
+	check(house.bed_action(0) == -1, "Bed takes longer than the old twelve seconds")
+	advance(scene,48)
 	check(house.bed_action(0) == house.HARVEST and scene.room == 3,"Water and grow off screen")
 	house.start(0,house.HARVEST,0)
 	house.start(0,house.HARVEST,0)
@@ -357,7 +366,7 @@ func test_household() -> void:
 	house.start(0,house.BUILD,1)
 	house.start(0,house.SOW,1,2)
 	scene.set_weather(0)
-	advance(scene,16)
+	advance(scene,64)
 	house.start(0,house.HARVEST,1)
 	advance(scene,3)
 	check(house.herbs == 2,"Rain waters second planter")
@@ -521,23 +530,30 @@ func test_generation() -> void:
 	diary = scene.diary
 	check(is_equal_approx(diary.egg.age,age) and diary.egg.genes == saved and diary.seen.has(0),"Per-slot incubation and tutorial memory")
 	advance(scene,36)
+	check(scene.residents.size() == 1 and not diary.egg.is_empty(),"Still incubating after the previous 45-second duration")
+	var before_day: float = scene.daylight.seconds
+	for i in 9000: scene._process(0.1)
+	check(is_equal_approx(before_day,scene.daylight.seconds),"Simulation advances one cycle in 15 minutes")
+	var earned: int = diary.points
+	check(earned >= 6,"Retain existing points and earn the harvest bonus")
 	check(scene.residents.size()==2 and scene.residents[1].genes == saved and diary.egg.is_empty(),"Hatches once after active time")
 	menu.show_menu()
 	menu.play(1)
 	scene = menu.game
 	diary = scene.diary
-	check(scene.residents.size()==2 and diary.points == 5 and diary.egg.is_empty(),"No duplication after restart")
+	check(diary.rewards.has("crop/1"),"Gardener earned first carrot harvest during incubation")
+	check(scene.residents.size()==2 and diary.points == earned and diary.egg.is_empty(),"No duplication after restart")
 	check(diary.events.any(func(e): return "geschlüpft" in e),"Hatch recorded")
 	var partner: Dictionary = diary.invite()
 	scene.add_relative(partner,false)
 	scene.berries = 1
 	check(diary.begin(scene,true) and scene.berries==0 and diary.egg.genes[0][0]=="k","Founder passes chestnut to capsule")
-	advance(scene,46)
+	diary.tick(scene,diary.DURATION)
 	check(scene.residents.size()==4 and diary.egg.is_empty(),"Capsule also works in new family")
 	for i in 2:
 		diary.points = 5
 		check(diary.begin(scene),"Another nest")
-		advance(scene,46)
+		diary.tick(scene,diary.DURATION)
 	check(diary.full() and scene.residents.size()==6 and not diary.begin(scene),"Maximum household")
 	for member in scene.residents:
 		check(scene.occupants(member.room).size()<=2 and scene.member(member.display_name)==member,"Unique residents and safe capacity")
@@ -572,7 +588,7 @@ func test_feelings() -> void:
 	a.affection = 0.8
 	b.affection = 0.8
 	for actor in scene.residents: actor.start(Lumi.Mood.WATCH,actor.position,10)
-	advance(scene,3)
+	advance(scene,9)
 	check(a.feeling()==1 and b.feeling()==-1 and a.frame==13,"Different responses to same mess")
 	a.push_back()
 	a.push_back()
@@ -597,3 +613,183 @@ func test_feelings() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scene.save_path))
 	scene.free()
 	print("Emotion tests passed" if not failed else "Emotion tests failed")
+
+func test_update() -> void:
+	var old := ConfigFile.new()
+	var plot := {"built":true,"crop":-1,"water":0.0,"growth":0.0}
+	old.set_value("household","beds",[plot,plot.duplicate()])
+	old.set_value("household","wood",4)
+	var legacy := {"notes":[0,1,1,0,1],"delays":[0.4,0.5,0.5,0.4],"source":"Dir","count":1,"solo":0,"praise":0}
+	old.set_value("Lio","skills",{0:legacy,1:legacy.duplicate(true)})
+	old.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var ui = scene.controls
+	var h = scene.house
+	var lio = scene.lio
+	var pip = scene.pip
+	var song = scene.rituals
+	song.next_example = 9999
+	h.next_try = 9999
+	scene.next_weather = 9999
+	scene.next_call = 9999
+	for actor in scene.residents:
+		actor.next_trip = 9999
+		actor.hunger = 0.1
+		actor.energy = 1.0
+		actor.start(Lumi.Mood.WATCH,actor.position,90)
+	check(h.beds.size() == 4 and h.beds[1].built and not h.beds[2].built,"Two old beds plus two new sites")
+	for pixels in [Vector2(390,844),Vector2(730,368)]:
+		ui.layout(pixels)
+		var bar: Rect2 = ui.stock_button()
+		check(Rect2(Vector2.ZERO,ui.screen).encloses(bar) and not bar.intersects(ui.nest_button()) and not bar.intersects(ui.daily_button()),"Stock fits")
+		ui.click(bar.get_center())
+		check(ui.book.view == ui.book.View.STOCK,"Tap stock for totals")
+		ui.click(ui.book.action(1).get_center())
+		check(ui.panel == ui.Page.DAILY and ui.daily.tab == 0,"Direct access to beds")
+		var slot := 3 if ui.wide else 2
+		if slot == 2: h.start(0,h.SOW,0,1)
+		ui.click(ui.daily.bed_rect(slot).get_center())
+		ui.click(ui.daily.submit(false).get_center())
+		h.start(0,h.BUILD,slot)
+		check(h.jobs[0].action == h.SOW and h.beds[slot].built and h.wood == (3-slot)*2,"Build during work, charge once")
+		ui.open_tool(0)
+		for lesson in 2:
+			ui.click(ui.panel_rect(1,lesson).get_center())
+			for i in 8:
+				var pad: Rect2 = ui.panel_rect(2,i)
+				check(ui.card_rect().encloses(pad),"All eight pads fit")
+				for j in i: check(not pad.intersects(ui.panel_rect(2,j)),"No pad overlap")
+		ui.open_profile(null)
+	ui.layout(root.get_visible_rect().size)
+	advance(scene,3)
+	check(h.beds[0].crop == 1 and h.seeds[1] == 0,"Building preserves pending sowing")
+	scene.arrive(pip,2)
+	scene.visit(3)
+	h.look_after_home()
+	check(h.jobs[0].worker == lio and pip in h.jobs[0].watchers and scene.room == 3,"Older gardener brings a young observer without moving camera")
+	advance(scene,7)
+	check(h.beds[0].water > 0 and pip.practice(3) >= 1 and scene.diary.rewards.has("watch/Pip/Lio/Anbau"),"Young gardener learns from watering")
+	h.beds[0].growth = 1.0
+	for actor in scene.residents: actor.start(Lumi.Mood.WATCH,actor.position,40)
+	h.look_after_home()
+	check(h.jobs[0].worker == pip and h.jobs[0].action == h.HARVEST,"Pupil takes the next turn")
+	advance(scene,7)
+	h.look_after_home()
+	check(h.carrots == 2 and h.jobs.is_empty(),"Time to change crops after harvest")
+	h.beds[0].rest = 0.0
+	h.look_after_home()
+	check(h.jobs[0].action == h.SOW and h.jobs[0].crop == 1,"Repeat a previously chosen crop")
+	advance(scene,7)
+	for actor in scene.residents:
+		actor.start(Lumi.Mood.WATCH,actor.position,40)
+		actor.hunger = 0.1
+	scene.diary.points = 5
+	check(scene.diary.begin(scene),"Create egg")
+	scene.diary.egg.age = 2.0
+	h.look_after_home()
+	check(h.jobs[0].action == h.WARM and h.jobs[0].worker == lio,"Prioritize nest")
+	advance(scene,7)
+	check(scene.diary.egg.get("visits",0)==1 and is_equal_approx(scene.diary.egg.age,24.0) and scene.diary.egg.carer == "Lio","One visit adds fifteen seconds")
+	scene.free()
+	var restored := Scene.instantiate()
+	restored.save_path = save_path
+	root.add_child(restored)
+	check(restored.diary.egg.get("visits",0)==1 and restored.house.beds[3].built,"Save care and new beds")
+	restored.visit(0)
+	restored.house.next_try = 999
+	restored.next_weather = 999
+	song = restored.rituals
+	lio = restored.lio
+	pip = restored.pip
+	ui = restored.controls
+	for actor in restored.residents:
+		actor.hunger = 0.1
+		actor.energy = 1
+		actor.start(Lumi.Mood.WATCH,actor.position,30)
+	check(not song.teach(lio,1,legacy.notes,legacy.delays),"New dances require eight steps")
+	song.begin(lio,1,false)
+	song.slip = 1
+	advance(restored,5)
+	check(lio.skills[1].notes == legacy.notes and lio.skills[1].last_slip == 1 and not pip.skills.has(1),"Old five-step dance still plays")
+	lio.praise_time = 0
+	song.encore_at = 0
+	song.next_example = 0
+	for actor in restored.residents: actor.start(Lumi.Mood.WATCH,actor.position,30)
+	advance(restored,1)
+	check(song.performer == lio and song.witness == pip and song.solo,"Older Flaum demonstrates without a player prompt")
+	song.slip = -1
+	advance(restored,4)
+	check(pip.skills[song.kind].notes == legacy.notes,"Preserve old five-beat example")
+	ui.open_tool(0)
+	ui.click(ui.panel_rect(1,1).get_center())
+	for i in 8: ui.click(ui.panel_rect(2,i).get_center())
+	check(song.performer == lio and lio.skills[1].notes == [0,1,2,3,4,5,6,7] and lio.skills[1].delays.size() == 7,"Teach all eight dance steps by touch")
+	song.slip = 7
+	advance(restored,5)
+	check(song.last_note == 0 and lio.skills[1].last_slip == 7 and not pip.skills.has(1),"Last step can fail safely and is not copied")
+	check(song.praise(lio),"Retry the dance")
+	song.slip = -1
+	advance(restored,5)
+	check(pip.skills[1].notes == lio.skills[1].notes and pip.skills[1].source == "Lio","Young Flaum copies full dance")
+	restored.free()
+	print("Update tests passed" if not failed else "Update tests failed")
+
+func test_daylight() -> void:
+	var old := ConfigFile.new()
+	old.set_value("diary","egg",{"age":22.5,"capsule":false,"who":"Fini","genes":["Ak","gg"]})
+	old.set_value("family","invited",true)
+	old.set_value("family","seed",["Ak","gg"])
+	old.set_value("family","progress",15.0)
+	old.save(save_path)
+	var scene := Scene.instantiate()
+	scene.save_path = save_path
+	root.add_child(scene)
+	var light = scene.daylight
+	check(scene.diary.remaining()=="7:30" and scene.family.progress==450.0,"Preserve half-grown egg and capsule")
+	check(light.clock_text()=="08:00","Old saves open in the morning")
+	var egg_test = scene.Diary.new()
+	egg_test.egg = {"age":0.0}
+	check(egg_test.remaining()=="15:00","New egg starts at fifteen minutes")
+	egg_test.tick(scene,899.0)
+	check(egg_test.remaining()=="0:01","Egg without visits takes a full day")
+	var actor = scene.lio
+	actor.hunger = 0.2
+	actor.start(Lumi.Mood.WATCH,actor.position,20)
+	actor.update_life(1,scene)
+	check(actor.hunger>0.2 and actor.hunger<0.205,"Passive hunger grows slowly")
+	light.tick(150)
+	check(light.clock_text()=="12:00" and light.night==0,"Midday")
+	light.tick(225)
+	check(light.clock_text()=="18:00" and light.dusk > 0.8,"Warm sunset")
+	light.tick(225)
+	check(light.clock_text()=="00:00" and light.night==1,"Midnight wraps")
+	actor.energy = 0.4
+	actor.choose(scene)
+	check(actor.mood==Lumi.Mood.SLEEP and actor.remaining>=17,"Flaums settle earlier and rest longer at night")
+	scene.visit(2)
+	scene.set_weather(0)
+	advance(scene,3)
+	check(light.night==1 and scene.rain==1,"Rain and room changes respect the clock")
+	scene.frozen = true
+	var night_time: float = light.seconds
+	advance(scene,3)
+	scene.frozen = false
+	scene.controls.book.show_help()
+	advance(scene,3)
+	check(light.seconds==night_time,"Pause and book freeze the sky")
+	scene.controls.book.close()
+	scene.save_game()
+	scene.free()
+	var loaded := Scene.instantiate()
+	loaded.save_path = save_path
+	root.add_child(loaded)
+	check(is_equal_approx(loaded.daylight.seconds,night_time) and loaded.daylight.night==1 and loaded.room==2,"Reload rainy night")
+	check(loaded.diary.remaining()=="7:27" and loaded.family.progress < 455,"Time migration only runs once")
+	loaded.daylight.tick(225-night_time)
+	check(loaded.daylight.dawn>0.8 and loaded.daylight.clock_text()=="06:00","Sunrise")
+	loaded.daylight.tick(75)
+	check(loaded.daylight.clock_text()=="08:00","Full day lasts exactly 900 active seconds")
+	loaded.free()
+	print("Daylight tests passed" if not failed else "Errors found")

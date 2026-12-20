@@ -1,11 +1,14 @@
 extends Node
 
 # Short procedural ceramic notes and a two-part bird call, generated locally.
+# Keep the original effects separate so E can never trigger the bird call.
+const EFFECTS := [440,659,1760]
+const SCALE := [261.6256,293.6648,329.6276,349.2282,391.9954,440.0,493.8833,523.2512]
 var voices := []
 var enabled := false
 
 func _ready() -> void:
-	for pitch in [440,659,1760]:
+	for pitch in EFFECTS + SCALE:
 		var stream := AudioStreamWAV.new()
 		stream.mix_rate = 22050
 		stream.format = AudioStreamWAV.FORMAT_16_BITS
@@ -29,3 +32,7 @@ func _ready() -> void:
 func play_note(index: int) -> void:
 	if enabled:
 		voices[index].play()
+
+
+func play_pitch(index: int) -> void:
+	play_note(EFFECTS.size()+index)
