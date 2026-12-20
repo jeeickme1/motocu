@@ -23,6 +23,29 @@ var sounds := Sounds.new()
 var front := Node2D.new()
 var light := GradientTexture2D.new()
 var next_call := 10.0
+var butterfly := Vector2.ZERO
+var saved_game := ConfigFile.new()
+var save_path := "user://friendship.cfg"
+
+func total_hearts() -> int:
+	return lio.hearts + pip.hearts
+
+func remember(actor, need: int, fulfilled: bool) -> void:
+	if fulfilled:
+		saved_game.set_value("friendship",actor.display_name,actor.hearts)
+		if saved_game.save(save_path) != OK:
+			push_warning("Freundschaft konnte nicht gespeichert werden.")
+		queue_redraw()
+	controls.feedback(actor,need,fulfilled)
+	sounds.play_note(1 if fulfilled else 0)
+
+func offer(need: int, animal) -> bool:
+	if frozen or not animal.offer(need,self):
+		return false
+	controls.open_profile(null)
+	controls.show_message(animal.display_name + [" bekommt eine Beere", " kuschelt sich ein", " jagt den Falter", " genießt die Nähe"][need],need + 2)
+	return true
+
 
 func _ready() -> void:
 	var gradient := Gradient.new()
@@ -33,10 +56,14 @@ func _ready() -> void:
 	light.fill_from = Vector2(0.5,0.5)
 	light.fill_to = Vector2(1.0,0.5)
 	add_child(sounds)
+	if FileAccess.file_exists(save_path):
+		saved_game.load(save_path)
 	lio.setup(false,pip)
 	pip.setup(true,lio)
 	for animal in [lio,pip]:
 		add_child(animal)
+		animal.hearts = maxi(0,int(saved_game.get_value("friendship",animal.display_name,0)))
+		animal.cared.connect(remember)
 		animal.tap.connect(strike.bind(animal))
 		animal.greeting.connect(animal.partner.react)
 	add_child(front)
@@ -102,7 +129,7 @@ func strike(animal) -> void:
 	sounds.play_note(1 if animal.child else 0)
 
 func _process(dt: float) -> void:
-	if frozen:
+	if frozen or controls.selected != null:
 		return
 	dt = minf(dt,0.1)
 	time += dt
@@ -139,6 +166,13 @@ func _draw() -> void:
 	for point in lamps:
 		glow(corner+point*extent,Vector2.ONE*size.y*0.23,Color(1,0.72,0.15,0.25+0.12*sin(time*2.7+point.x*6)))
 	draw_weather()
+	# A new spray of flowers grows along the railing for every three wishes.
+	var sites := [0.20,0.82,0.36,0.66,0.51]
+	for i in mini(total_hearts()/3,sites.size()):
+		var pos := Vector2(sites[i]*size.x, size.y*(0.466 if tall else 0.486))
+		var d := minf(0.17*size.x,123)
+		draw_texture_rect_region(Controls.ICONS,Rect2(pos-Vector2.ONE*d*0.5,Vector2.ONE*d),
+			Rect2(826,830,425,407))
 	for animal in [lio,pip]:
 		shadow(animal.position,animal.height*1.14,0.78-animal.lift/animal.height*2.0)
 	shadow(bowl,221*unit,0.84)
@@ -190,6 +224,7 @@ func draw_front() -> void:
 			var pos: Vector2 = animal.position + Vector2(-animal.side*0.57,-1.11)*animal.height
 			target = target.lerp(pos,smoothstep(0,0.75,minf(animal.age,animal.remaining)))
 	target.y += cos(time*7)*6
+	butterfly = target
 	front.draw_set_transform(target,0.26*sin(time*4.4),Vector2(0.31+0.69*absf(sin(time*15)),1)*sqrt(unit))
 	front.draw_texture_rect_region(PROPS,Rect2(-36,-27,72,54),Rect2(35,706,585,455))
 	front.draw_set_transform(Vector2.ZERO)
